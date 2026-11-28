@@ -918,6 +918,11 @@ gboolean VideoPlayer::onBusMessage(GstBus *, GstMessage *msg, gpointer self)
     case GST_MESSAGE_EOS:
         YLOG << "[youfish] BUS EOS";
         player->m_ended = true;   // next play()/seek() replays instead of no-op
+        // Leave PLAYING. A pipeline left there after EOS keeps pulsesink's stream uncorked, and
+        // pulseaudio's module-keepalive then holds an MCE CPU keepalive: the phone never suspends
+        // until the app closes (reported: a locked phone awake 22 h overnight, screen-off drain
+        // doubled). PAUSED corks the stream, like a user pause; m_ended makes play() replay from 0.
+        gst_element_set_state(player->m_pipeline, GST_STATE_PAUSED);
         if (player->m_playing) {
             player->m_playing = false;
             emit player->playingChanged();

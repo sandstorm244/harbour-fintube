@@ -159,6 +159,9 @@ result reaches the screen. Lines without it are only checked here.
 - [ ] A playing video keeps the screen on. Paused, ended, or the app in the background: the
       screen dims and blanks on the system's own timeout. Same for a downloaded video; downloaded
       audio never holds it. (Auto: `keepAwake`, `awakeStalled`.)
+- [ ] Play a short video, lock the phone, let it end: the log shows `BUS EOS`, and
+      `pactl list sink-inputs` shows FinTube's stream `Corked: yes` (an uncorked one keeps the
+      phone from suspending). Tapping play afterwards replays from the start.
 - [ ] Closing the app stops all audio and the PO-token helper.
 
 ### Audio effects
