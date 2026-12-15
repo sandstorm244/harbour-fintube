@@ -544,17 +544,17 @@
 <context>
     <name>LocalPlayerPage</name>
     <message>
-        <location filename="../qml/pages/LocalPlayerPage.qml" line="61"/>
+        <location filename="../qml/pages/LocalPlayerPage.qml" line="120"/>
         <source>Downloaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/LocalPlayerPage.qml" line="234"/>
+        <location filename="../qml/pages/LocalPlayerPage.qml" line="342"/>
         <source>Downloaded audio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/LocalPlayerPage.qml" line="234"/>
+        <location filename="../qml/pages/LocalPlayerPage.qml" line="342"/>
         <source>Downloaded video</source>
         <translation type="unfinished"></translation>
     </message>

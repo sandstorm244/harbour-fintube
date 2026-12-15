@@ -3,9 +3,12 @@ import Sailfish.Silica 1.0
 import QtMultimedia 5.6
 import "../logic.js" as Logic
 
-// Plays a downloaded local file (muxed mp4 or m4a) with QtMultimedia — no yt-dlp, no proxy,
-// since the file is a plain container. Reuses TransportControls and the now-playing/cover
-// plumbing so downloaded audio still works on the cover + lockscreen.
+// Plays a downloaded local file — no yt-dlp, no proxy, since the file is a plain container.
+// A downloaded VIDEO borrows the app's shared C++ player (app.gplayer) as VideoPage does: hardware
+// decoding, the equalizer/boost, speed, and the same seeking, with a single muxed file:// source
+// (the player skips its network buffering for local files). Downloaded AUDIO, and any video the
+// C++ player fails on, play through QtMultimedia instead: the C++ muxed pipeline waits for a video
+// track an .m4a doesn't have. Reuses TransportControls and the now-playing/cover plumbing.
 Page {
     id: page
     allowedOrientations: Orientation.All
@@ -33,15 +36,70 @@ Page {
                                ? (Screen.topCutout.y + Screen.topCutout.height)
                                : 0
 
-    property int positionMs: mediaPlayer.position
-    property int durationMs: mediaPlayer.duration
-    property bool isPlaying: mediaPlayer.playbackState === MediaPlayer.PlayingState
+    // Which engine plays this file: the shared C++ player for video (useGst), QtMultimedia for
+    // audio and as the fallback when the C++ player reports an error.
+    readonly property var gplayer: app.gplayer
+    property bool useGst: page.kind === "video"
+    // Does THIS page hold the shared player right now (it's reparented into our videoSurface)?
+    // As in VideoPage, every gplayer call is gated on it, so a page that lost the player to a
+    // newer one never touches that page's playback.
+    readonly property bool holdsPlayer: gplayer.parent === videoSurface
+    readonly property bool gstActive: page.useGst && page.holdsPlayer
+
+    property int positionMs: page.gstActive ? gplayer.position : mediaPlayer.position
+    property int durationMs: page.gstActive ? gplayer.duration : mediaPlayer.duration
+    property bool isPlaying: page.gstActive ? gplayer.playing
+                                            : mediaPlayer.playbackState === MediaPlayer.PlayingState
 
     function togglePlay() {
-        if (mediaPlayer.playbackState === MediaPlayer.PlayingState)
+        if (page.gstActive)
+            gplayer.playing ? gplayer.pause() : gplayer.play()
+        else if (mediaPlayer.playbackState === MediaPlayer.PlayingState)
             mediaPlayer.pause()
         else
             mediaPlayer.play()
+    }
+    function seekTo(ms) {
+        if (page.gstActive)
+            gplayer.seek(ms)
+        else
+            mediaPlayer.seek(ms)
+    }
+
+    // Borrow the shared player and start the file on it. claimNowPlaying() has already asked the
+    // previous owner (an online video, or its background audio) to stop.
+    function startGst() {
+        gplayer.stop()                        // a parked-but-kept pipeline must not be reused
+        gplayer.anchors.fill = undefined      // drop the old-parent anchor before reparenting
+        gplayer.parent = videoSurface
+        gplayer.anchors.fill = videoSurface
+        gplayer.visible = true
+        gplayer.setVideoActive(true)
+        app.bgAudioActive = false
+        gplayer.userAgent = ""
+        // Exts before URLs (buildPipeline reads them); a muxed source carries none.
+        gplayer.videoExt = ""
+        gplayer.audioExt = ""
+        gplayer.audioUrl = ""
+        gplayer.videoUrl = "file://" + page.path
+        gplayer.rate = app.backend.playbackRate || 1.0
+        gplayer.play()
+    }
+    // The C++ player gave up on this file: hand it to QtMultimedia, from where it was.
+    function fallBackToQtMultimedia(message) {
+        console.log("FinTube: local file on the C++ player failed (" + message
+                    + ") — playing it with QtMultimedia")
+        var at = gplayer.position
+        gplayer.stop()
+        app.parkPlayer()
+        page.useGst = false
+        mediaPlayer.play()
+        if (at > 0)
+            mediaPlayer.seek(at)
+    }
+    Connections {
+        target: page.gstActive ? gplayer : null
+        onErrorOccurred: page.fallBackToQtMultimedia(message)
     }
     function toggleFullscreen() {
         page.allowedOrientations = page.landscape ? Orientation.Portrait : Orientation.Landscape
@@ -49,7 +107,8 @@ Page {
 
     MediaPlayer {
         id: mediaPlayer
-        source: page.path ? ("file://" + page.path) : ""
+        // Only loaded when it's the engine, so the two never both open the file.
+        source: (!page.useGst && page.path) ? ("file://" + page.path) : ""
         autoPlay: true
         onError: page.errorText = errorString
     }
@@ -67,7 +126,13 @@ Page {
         id: nowPlayingConn
         target: null
         onToggleRequested: page.togglePlay()
-        onStopRequested: { mediaPlayer.stop(); nowPlayingConn.target = null }
+        onStopRequested: {
+            // A newer source is taking over (it reparents the shared player itself).
+            if (page.holdsPlayer)
+                gplayer.stop()
+            mediaPlayer.stop()
+            nowPlayingConn.target = null
+        }
     }
     onIsPlayingChanged: {
         if (!page.isPlaying)
@@ -83,6 +148,8 @@ Page {
             page.cutoutMode = CutoutMode.FullScreen
         app.lastVideo = null
         page.claimNowPlaying()
+        if (page.useGst)
+            page.startGst()
         // Saved before downloads carried their channel and chapters: fetch them now (online).
         if (page.entry.id && page.entry.channel === undefined)
             app.backend.downloadMeta(page.entry.id, page.kind, function(res) {
@@ -96,6 +163,39 @@ Page {
         if (nowPlayingConn.target)
             app.nowPlaying.active = false
         mediaPlayer.stop()
+        // Hand the shared player back to its off-screen home, stopped: a download doesn't go on
+        // as background audio (as before). Only if we still hold it — a newer page may own it.
+        if (page.holdsPlayer) {
+            gplayer.stop()
+            app.parkPlayer()
+        }
+    }
+
+    // While the app is hidden, freeze the video decoder (audio goes on); thaw and repaint on
+    // return — the same as VideoPage, whose comments explain the display-off/on repaint.
+    Connections {
+        target: Qt.application
+        onActiveChanged: {
+            if (!page.gstActive)
+                return
+            if (Qt.application.active) {
+                freezeTimer.stop()
+                gplayer.setVideoActive(true)
+                repaintTimer.restart()
+            } else {
+                freezeTimer.restart()
+            }
+        }
+    }
+    Timer {
+        id: freezeTimer
+        interval: 800
+        onTriggered: if (page.gstActive && !Qt.application.active) gplayer.setVideoActive(false)
+    }
+    Timer {
+        id: repaintTimer
+        interval: 250
+        onTriggered: if (page.gstActive) gplayer.requestRepaint()
     }
 
     // Notch spacer (portrait only): a black strip so the camera cutout sits over black, with the
@@ -114,11 +214,14 @@ Page {
                   topMargin: page.landscape ? 0 : page.notchOffset }
         height: page.landscape ? page.height : Math.round(width * 9 / 16)
 
+        // The shared C++ player is reparented in here (startGst), behind the overlays below.
+        Item { id: videoSurface; anchors.fill: parent }
+
         VideoOutput {
             anchors.fill: parent
             source: mediaPlayer
             fillMode: VideoOutput.PreserveAspectFit
-            visible: page.kind === "video"
+            visible: page.kind === "video" && !page.useGst
         }
         Label {   // audio: show the title in the black box
             anchors.centerIn: parent
@@ -154,11 +257,16 @@ Page {
             positionMs: page.positionMs
             durationMs: page.durationMs
             isPlaying: page.isPlaying
-            speedEnabled: false
+            speedEnabled: page.gstActive
+            playbackRate: page.gstActive ? gplayer.rate : 1.0
+            onSpeedSelected: if (page.gstActive) {
+                gplayer.rate = rate
+                app.backend.setPlaybackRate(rate)   // remembered, as in the online player
+            }
             fullscreen: page.landscape
             chapters: page.chapters
             currentChapter: Logic.chapterAt(page.chapters, page.positionMs / 1000)
-            onSeekRequested: mediaPlayer.seek(ms)
+            onSeekRequested: page.seekTo(ms)
             onTogglePlay: page.togglePlay()
             onToggleFullscreen: page.toggleFullscreen()
             onInteracted: page.controlsShown = true
@@ -245,7 +353,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryHighlightColor
-                onSeekRequested: { mediaPlayer.seek(ms); page.controlsShown = true }
+                onSeekRequested: { page.seekTo(ms); page.controlsShown = true }
             }
         }
     }

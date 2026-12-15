@@ -238,6 +238,12 @@ result reaches the screen. Lines without it are only checked here.
       length badge. Downloads from before this version get theirs the first time the page is
       opened online. Deleting the last download of a video removes its saved thumbnail.
       (Auto: `DownloadMetadata`, `dlNeedsMeta`, `dlSubtitle`.)
+- [ ] A downloaded video plays on the app's own player (log: `play(): building pipeline` with a
+      `file://` video, `local file — skipping network buffering`): hardware decoding, speed menu,
+      equalizer; seeking and chapters jump; lock the phone and audio goes on; leaving the page
+      stops it. A downloaded audio file still plays (QtMultimedia). An online video playing in the
+      background stops when a download starts, and an online video page behind the download
+      player resumes its own video when you go back to it.
 - [ ] Playing a download: the channel row opens the channel; the description's timestamps and
       the chapter list jump within the file; landscape fills the screen with no black status-bar
       strip.
