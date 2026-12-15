@@ -1,6 +1,6 @@
 Name:       harbour-fintube
 Summary:    A YouTube client for Sailfish OS
-Version:    1.5.3
+Version:    1.5.4
 Release:    1
 License:    GPLv3
 URL:        https://github.com/sandstorm244/harbour-fintube
