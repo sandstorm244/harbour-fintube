@@ -352,6 +352,93 @@ function channelFirstPage(res, hadRss) {
     return ""
 }
 
+// --- Downloads --------------------------------------------------------------------------------
+// The running downloads, [{id, kind, title, pct}], kept app-wide in Backend so every page, the
+// cover and the alerts see them. Each change returns a new list, so bindings re-evaluate.
+
+function _dlIndex(list, id, kind) {
+    for (var i = 0; i < (list || []).length; i++)
+        if (list[i].id === id && list[i].kind === kind)
+            return i
+    return -1
+}
+
+// A download starts (a second start of the same video+kind changes nothing).
+function dlStart(list, id, kind, title) {
+    list = list || []
+    if (_dlIndex(list, id, kind) >= 0)
+        return list
+    return list.concat([{ id: id, kind: kind, title: title || "", pct: 0 }])
+}
+
+// Progress for one download; an unknown one is added (its title comes later or never).
+function dlProgress(list, id, kind, pct) {
+    list = list || []
+    var i = _dlIndex(list, id, kind)
+    if (i < 0)
+        return list.concat([{ id: id, kind: kind, title: "", pct: pct }])
+    var out = list.slice()
+    out[i] = { id: id, kind: kind, title: list[i].title, pct: pct }
+    return out
+}
+
+// A download ended: {list: the rest, title: its title, "" if it wasn't tracked}.
+function dlDone(list, id, kind) {
+    list = list || []
+    var i = _dlIndex(list, id, kind)
+    if (i < 0)
+        return { list: list, title: "" }
+    var out = list.slice()
+    out.splice(i, 1)
+    return { list: out, title: list[i].title }
+}
+
+// The running download of this video (either kind), or null.
+function dlFor(list, id) {
+    for (var i = 0; i < (list || []).length; i++)
+        if (list[i].id === id)
+            return list[i]
+    return null
+}
+
+// One number for the cover: the average percent over the running downloads, -1 with none.
+function dlOverallPct(list) {
+    if (!list || list.length === 0)
+        return -1
+    var sum = 0
+    for (var i = 0; i < list.length; i++)
+        sum += list[i].pct || 0
+    return Math.floor(sum / list.length)
+}
+
+// The first saved download still without its metadata (saved before downloads carried a
+// thumbnail and channel) and not yet tried this visit, or null. Offline, each is tried once.
+function dlNeedsMeta(downloads, tried) {
+    for (var i = 0; i < (downloads || []).length; i++) {
+        var d = downloads[i]
+        if (d.channel === undefined && !(tried && tried[d.id + "/" + d.kind]))
+            return d
+    }
+    return null
+}
+
+// The line under a download's title: "Channel · Video", or just the kind.
+function dlSubtitle(d, kindName) {
+    return (d && d.channel) ? d.channel + "  ·  " + kindName : kindName
+}
+
+// The one line of a failed download's message worth showing in a bubble: the last line yt-dlp
+// printed, without its "ERROR: [youtube] <id>:" prefix, cut to `max` characters.
+function dlFailReason(message, max) {
+    var lines = String(message || "").split("\n")
+    var line = ""
+    for (var i = lines.length - 1; i >= 0 && !line; i--)
+        line = lines[i].replace(/^\s+|\s+$/g, "")
+    line = line.replace(/^ERROR:\s*/, "").replace(/^\[[\w:]+\]\s*[\w-]+:\s*/, "")
+    max = max || 140
+    return line.length > max ? line.substring(0, max - 1) + "…" : line
+}
+
 // --- Settings pages ---------------------------------------------------------------------------
 
 // Default quality combo: index ↔ setting value ("0" = best available).

@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import QtMultimedia 5.6
+import "../logic.js" as Logic
 
 // Plays a downloaded local file (muxed mp4 or m4a) with QtMultimedia — no yt-dlp, no proxy,
 // since the file is a plain container. Reuses TransportControls and the now-playing/cover
@@ -8,10 +9,18 @@ import QtMultimedia 5.6
 Page {
     id: page
     allowedOrientations: Orientation.All
+    showNavigationIndicator: false   // hide the back-swipe edge glow, as in the online player
 
-    property string title: ""
-    property string path: ""        // local file path
-    property string kind: "video"   // "audio" | "video"
+    // The downloads.json entry: {id, title, kind, path} and, on newer ones, thumb, channel,
+    // channel_id, channel_url, description, duration, chapters (engine _download_meta).
+    property var entry: ({})
+    readonly property string title: page.entry.title || ""
+    readonly property string path: page.entry.path || ""          // local file path
+    readonly property string kind: page.entry.kind || "video"     // "audio" | "video"
+    readonly property string channel: page.entry.channel || ""
+    readonly property string channelRef: page.entry.channel_url || page.entry.channel_id || ""
+    readonly property string description: page.entry.description || ""
+    readonly property var chapters: page.entry.chapters || []
     property string errorText: ""
 
     property bool landscape: page.orientation === Orientation.Landscape
@@ -49,7 +58,7 @@ Page {
     function claimNowPlaying() {
         app.nowPlaying.stopRequested()
         app.nowPlaying.title = page.title
-        app.nowPlaying.channel = qsTr("Downloaded")
+        app.nowPlaying.channel = page.channel || qsTr("Downloaded")
         app.nowPlaying.playing = page.isPlaying
         app.nowPlaying.active = true
         nowPlayingConn.target = app.nowPlaying
@@ -68,8 +77,20 @@ Page {
     }
 
     Component.onCompleted: {
+        // Edge to edge under the camera cutout, as VideoPage does: otherwise landscape shows the
+        // status bar's black strip. Guarded — cutoutMode/CutoutMode only exist on newer Silica.
+        if (typeof page.cutoutMode !== "undefined")
+            page.cutoutMode = CutoutMode.FullScreen
         app.lastVideo = null
         page.claimNowPlaying()
+        // Saved before downloads carried their channel and chapters: fetch them now (online).
+        if (page.entry.id && page.entry.channel === undefined)
+            app.backend.downloadMeta(page.entry.id, page.kind, function(res) {
+                if (page && res.ok && res.entry) {
+                    page.entry = res.entry
+                    app.backend.loadDownloads()
+                }
+            })
     }
     Component.onDestruction: {
         if (nowPlayingConn.target)
@@ -135,6 +156,8 @@ Page {
             isPlaying: page.isPlaying
             speedEnabled: false
             fullscreen: page.landscape
+            chapters: page.chapters
+            currentChapter: Logic.chapterAt(page.chapters, page.positionMs / 1000)
             onSeekRequested: mediaPlayer.seek(ms)
             onTogglePlay: page.togglePlay()
             onToggleFullscreen: page.toggleFullscreen()
@@ -161,17 +184,68 @@ Page {
             top: videoBox.bottom; bottom: parent.bottom
             left: parent.left; right: parent.right
         }
-        contentHeight: col.height
+        contentHeight: col.height + Theme.paddingLarge
+        clip: true      // declared after the video, so unclipped text would scroll over it
         Column {
             id: col
             width: parent.width
-            PageHeader { title: page.title }
+            spacing: Theme.paddingMedium
+            Item { width: 1; height: Theme.paddingSmall }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                text: page.title
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeMedium
+                color: Theme.highlightColor
+            }
+            // The channel it came from — tap to open it (needs a connection, like any channel).
+            BackgroundItem {
+                visible: page.channel.length > 0
+                width: parent.width
+                height: Theme.itemSizeSmall
+                enabled: page.channelRef.length > 0
+                Label {
+                    anchors {
+                        left: parent.left; leftMargin: Theme.horizontalPageMargin
+                        right: chChevron.left; rightMargin: Theme.paddingMedium
+                        verticalCenter: parent.verticalCenter
+                    }
+                    text: page.channel
+                    truncationMode: TruncationMode.Fade
+                    color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
+                }
+                Label {
+                    id: chChevron
+                    visible: page.channelRef.length > 0
+                    anchors { right: parent.right; rightMargin: Theme.horizontalPageMargin
+                              verticalCenter: parent.verticalCenter }
+                    text: "›"
+                    font.pixelSize: Theme.fontSizeLarge
+                    color: Theme.secondaryColor
+                }
+                onClicked: pageStack.push(Qt.resolvedUrl("ChannelPage.qml"),
+                    { channelRef: page.channelRef, channelName: page.channel,
+                      channelId: page.entry.channel_id || "", channelThumb: "" })
+            }
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 text: page.kind === "audio" ? qsTr("Downloaded audio") : qsTr("Downloaded video")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryColor
+            }
+            // The description, its timestamps jumping within the file, as in the online player.
+            TimestampLabel {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: page.description.length > 0
+                plainText: page.description
+                durationSec: Math.floor(page.durationMs / 1000)
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                onSeekRequested: { mediaPlayer.seek(ms); page.controlsShown = true }
             }
         }
     }

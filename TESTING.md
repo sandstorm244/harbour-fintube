@@ -221,6 +221,26 @@ result reaches the screen. Lines without it are only checked here.
 - [ ] Download audio: progress shows, the file plays offline from Downloads.
 - [ ] Download video with ffmpeg installed: merged file plays. Without ffmpeg, a clear message.
       (Auto: `DownloadNeedsFfmpeg`.)
+- [ ] A video download's progress runs once from 0 to 100 (video, then audio, then the merge),
+      not twice. (Auto: `DownloadProgress`.)
+- [ ] Start a download from a list's long-press menu, then open Downloads: it shows under
+      "Downloading" with a moving bar, and moves to the list when done. Leaving the video page and
+      coming back still shows its progress pill. (Auto: `dlStart`, `dlProgress`, `dlDone`, `dlFor`.)
+- [ ] The cover shows "Downloading N%" (two at once: "2 downloads N%") while one runs.
+      (Auto: `dlOverallPct`.)
+- [ ] Starting a download shows a "Download started: <title>" bubble; starting the same one again
+      while it runs says "Already downloading" and starts nothing.
+- [ ] Download finishes with the app open: a bubble at the top says "Download finished: <title>".
+      A failure (e.g. video without ffmpeg) says why. (Auto: `dlFailReason`.)
+- [ ] Download finishes with the app in the background: a system notification; tapping it opens
+      the Downloads page, also when the app was closed in the meantime.
+- [ ] Downloads list rows look like the feed: thumbnail (also offline), title, "Channel · Video",
+      length badge. Downloads from before this version get theirs the first time the page is
+      opened online. Deleting the last download of a video removes its saved thumbnail.
+      (Auto: `DownloadMetadata`, `dlNeedsMeta`, `dlSubtitle`.)
+- [ ] Playing a download: the channel row opens the channel; the description's timestamps and
+      the chapter list jump within the file; landscape fills the screen with no black status-bar
+      strip.
 - [ ] Delete a download removes the file. (Auto: `DownloadFolder`.)
 - [ ] Pick a custom download folder; reset it. An unwritable folder is refused. (Auto: `DownloadFolder`.)
 

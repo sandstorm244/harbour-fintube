@@ -42,27 +42,27 @@
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../qml/Backend.qml" line="137"/>
+        <location filename="../qml/Backend.qml" line="142"/>
         <source>resolve failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="684"/>
+        <location filename="../qml/Backend.qml" line="704"/>
         <source>update failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="729"/>
+        <location filename="../qml/Backend.qml" line="749"/>
         <source>Downloading the importable yt-dlp…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="767"/>
+        <location filename="../qml/Backend.qml" line="787"/>
         <source>Starting…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="775"/>
+        <location filename="../qml/Backend.qml" line="795"/>
         <source>Checking for the latest provider…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -178,40 +178,80 @@
 <context>
     <name>CoverPage</name>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="27"/>
+        <location filename="../qml/cover/CoverPage.qml" line="31"/>
         <source>Now playing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/cover/CoverPage.qml" line="68"/>
+        <source>%n download(s) %1%</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/cover/CoverPage.qml" line="69"/>
+        <source>Downloading %1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DownloadNotifier</name>
+    <message>
+        <location filename="../qml/DownloadNotifier.qml" line="18"/>
+        <source>Show downloads</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>DownloadsPage</name>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="16"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="51"/>
         <source>Downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="24"/>
-        <source>Delete</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="52"/>
-        <source>Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="52"/>
-        <source>Video</source>
+        <location filename="../qml/pages/DownloadsPage.qml" line="54"/>
+        <source>Downloading</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/DownloadsPage.qml" line="64"/>
+        <source>Audio %1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadsPage.qml" line="64"/>
+        <source>Video %1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadsPage.qml" line="70"/>
+        <source>Downloaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadsPage.qml" line="84"/>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadsPage.qml" line="147"/>
+        <source>Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadsPage.qml" line="148"/>
+        <source>Video</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadsPage.qml" line="160"/>
         <source>No downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="65"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="161"/>
         <source>Open a video, pull down, and pick Download</source>
         <translation type="unfinished"></translation>
     </message>
@@ -504,17 +544,17 @@
 <context>
     <name>LocalPlayerPage</name>
     <message>
-        <location filename="../qml/pages/LocalPlayerPage.qml" line="52"/>
+        <location filename="../qml/pages/LocalPlayerPage.qml" line="61"/>
         <source>Downloaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/LocalPlayerPage.qml" line="172"/>
+        <location filename="../qml/pages/LocalPlayerPage.qml" line="234"/>
         <source>Downloaded audio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/LocalPlayerPage.qml" line="172"/>
+        <location filename="../qml/pages/LocalPlayerPage.qml" line="234"/>
         <source>Downloaded video</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1727,219 +1767,204 @@ Cookies stay on this device (owner-only) and are never uploaded. The session eve
 <context>
     <name>VideoPage</name>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="282"/>
-        <source>Downloaded</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/VideoPage.qml" line="283"/>
-        <source>Download failed: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/VideoPage.qml" line="283"/>
-        <source>Download failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/VideoPage.qml" line="417"/>
+        <location filename="../qml/pages/VideoPage.qml" line="391"/>
         <source>couldn&apos;t load comments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="438"/>
+        <location filename="../qml/pages/VideoPage.qml" line="412"/>
         <source>Link copied</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="464"/>
+        <location filename="../qml/pages/VideoPage.qml" line="438"/>
         <source>self-promo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="465"/>
+        <location filename="../qml/pages/VideoPage.qml" line="439"/>
         <source>reminder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="466"/>
+        <location filename="../qml/pages/VideoPage.qml" line="440"/>
         <source>intro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="467"/>
+        <location filename="../qml/pages/VideoPage.qml" line="441"/>
         <source>endcards</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="468"/>
+        <location filename="../qml/pages/VideoPage.qml" line="442"/>
         <source>recap</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="469"/>
+        <location filename="../qml/pages/VideoPage.qml" line="443"/>
         <source>filler</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="470"/>
+        <location filename="../qml/pages/VideoPage.qml" line="444"/>
         <source>non-music</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="471"/>
+        <location filename="../qml/pages/VideoPage.qml" line="445"/>
         <source>sponsor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="490"/>
-        <location filename="../qml/pages/VideoPage.qml" line="499"/>
+        <location filename="../qml/pages/VideoPage.qml" line="464"/>
+        <location filename="../qml/pages/VideoPage.qml" line="473"/>
         <source>Skipped %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="574"/>
+        <location filename="../qml/pages/VideoPage.qml" line="548"/>
         <source>couldn&apos;t load details</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="709"/>
+        <location filename="../qml/pages/VideoPage.qml" line="683"/>
         <source>no playable stream</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="887"/>
+        <location filename="../qml/pages/VideoPage.qml" line="861"/>
         <source>Share link</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1018"/>
+        <location filename="../qml/pages/VideoPage.qml" line="992"/>
         <source>Watch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1098"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1072"/>
         <source>Skip %1  »</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1121"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1094"/>
         <source>Downloading audio %1%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1122"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1095"/>
         <source>Downloading video %1%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1274"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1246"/>
         <source>Related videos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1279"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1251"/>
         <source>Download audio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1284"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1256"/>
         <source>Download video</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1308"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1280"/>
         <source>● LIVE</source>
         <extracomment>Badge shown on a currently live stream</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1332"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1304"/>
         <source>%1 views</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1365"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1337"/>
         <source>Subscribed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1365"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1337"/>
         <source>Subscribe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1424"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1396"/>
         <source>Show less</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1424"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1396"/>
         <source>Show more</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1449"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1421"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1465"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1437"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1481"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1453"/>
         <source>Share</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1504"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1476"/>
         <source>Comments  ·  %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1505"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1477"/>
         <source>Comments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1506"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1478"/>
         <source>Loading comments…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1506"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1478"/>
         <source>Load comments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1532"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1504"/>
         <source>No comments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1605"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1577"/>
         <source>▴  Hide replies</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1606"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1578"/>
         <source>▾  %1 reply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1607"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1579"/>
         <source>▾  %1 replies</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1686"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1658"/>
         <source>Show more comments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/VideoPage.qml" line="1703"/>
+        <location filename="../qml/pages/VideoPage.qml" line="1675"/>
         <source>Showing the top %1 of %2 comments</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2043,12 +2068,52 @@ Cookies stay on this device (owner-only) and are never uploaded. The session eve
         </translation>
     </message>
     <message>
-        <location filename="../qml/harbour-fintube.qml" line="256"/>
+        <location filename="../qml/harbour-fintube.qml" line="157"/>
+        <source>Already downloading: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="158"/>
+        <source>Already downloading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="159"/>
+        <source>Download started: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="160"/>
+        <source>Download started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="165"/>
+        <source>Download finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="165"/>
+        <source>Download failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="167"/>
+        <source>%1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="169"/>
+        <source>%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-fintube.qml" line="297"/>
         <source>Couldn&apos;t save playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-fintube.qml" line="339"/>
+        <location filename="../qml/harbour-fintube.qml" line="386"/>
         <source>Continue watching</source>
         <translation type="unfinished"></translation>
     </message>

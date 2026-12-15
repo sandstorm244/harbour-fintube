@@ -140,6 +140,45 @@ ApplicationWindow {
     function showToast(msg) { app.toastText = msg || ""; toastTimer.restart() }
     Timer { id: toastTimer; interval: 3000; onTriggered: app.toastText = "" }
 
+    // --- Download finished / failed (issue #16): a Notice bubble while the app is in front, a
+    // system notification while it's in the background, so a download never ends unseen. The
+    // running ones show on the Downloads page and the cover (backend.activeDownloads).
+    Loader {
+        id: downloadNotifier
+        source: Qt.resolvedUrl("DownloadNotifier.qml")
+        onStatusChanged: if (status === Loader.Error)
+            console.log("FinTube: Nemo.Notifications unavailable — no download notifications")
+    }
+    Connections {
+        target: backend
+        onDownloadFinished: app.downloadAlert(ok, title, message)
+        // Starting one is confirmed the same way, so it's clear something is running.
+        onDownloadStarted: {
+            var text = already ? (title ? qsTr("Already downloading: %1").arg(title)
+                                        : qsTr("Already downloading"))
+                               : (title ? qsTr("Download started: %1").arg(title)
+                                        : qsTr("Download started"))
+            Notices.show(text, Notice.Short, Notice.Top)
+        }
+    }
+    function downloadAlert(ok, title, message) {
+        var headline = ok ? qsTr("Download finished") : qsTr("Download failed")
+        var reason = ok ? "" : Logic.dlFailReason(message, 140)
+        var detail = (title && reason) ? qsTr("%1 (%2)").arg(title).arg(reason) : (title || reason)
+        if (Qt.application.active) {
+            Notices.show(detail ? qsTr("%1: %2").arg(headline).arg(detail) : headline,
+                         ok ? Notice.Short : Notice.Long, Notice.Top)
+        } else if (downloadNotifier.item) {
+            downloadNotifier.item.notify(headline, detail)
+        }
+    }
+    // A download notification was tapped: bring the app forward on the Downloads page.
+    function openDownloads() {
+        var cur = pageStack.currentPage
+        if (!(cur && cur.objectName === "downloadsPage"))
+            pageStack.push(Qt.resolvedUrl("pages/DownloadsPage.qml"))
+    }
+
     initialPage: Component { HomePage { } }
 
     // Inline so the cover shares this document's scope and can bind to `nowPlaying`
@@ -150,6 +189,8 @@ ApplicationWindow {
             title: nowPlaying.title
             channel: nowPlaying.channel
             playing: nowPlaying.playing
+            downloadCount: backend.activeDownloads.length
+            downloadPct: Logic.dlOverallPct(backend.activeDownloads)
             onToggle: nowPlaying.toggleRequested()
         }
     }
@@ -267,6 +308,7 @@ ApplicationWindow {
         iface: "harbour.fintube"
         xml: '<interface name="harbour.fintube">\n' +
              '  <method name="openUrl"><arg type="s" name="url" direction="in"/></method>\n' +
+             '  <method name="openDownloads"/>\n' +
              '</interface>'
         function openUrl(url) {
             // The URL dispatcher can deliver the argument as a ONE-ELEMENT ARRAY of strings
@@ -275,6 +317,11 @@ ApplicationWindow {
             // "url" — while the warm path handed the raw array straight to Python (
             // 'list' object has no attribute 'strip'). Normalize at the D-Bus boundary.
             app.routeUrl(Logic.dbusUrlArg(url))   // route first so a link still opens even if activate() is a no-op
+            app.activate()
+        }
+        // The download notification's tap action (DownloadNotifier.qml).
+        function openDownloads() {
+            app.openDownloads()
             app.activate()
         }
     }

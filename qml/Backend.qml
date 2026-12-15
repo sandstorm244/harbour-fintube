@@ -1,5 +1,6 @@
 import QtQuick 2.0
 import io.thp.pyotherside 1.5
+import "logic.js" as Logic
 
 // Non-visual wrapper around the Python module. All calls are async and run off
 // the UI thread (PyOtherSide worker), which is what we want for yt-dlp subprocess
@@ -59,6 +60,9 @@ Item {
     property var  eqBands: [0,0,0,0,0,0,0,0,0,0]  // per-band gain (dB), applied by the C++ player
     property real boostGain: 1.0         // volume boost (linear, 1.0 = none) above system max
     property var downloads: []           // completed downloads [{id,title,kind,path}]
+    // Running downloads [{id,kind,title,pct}], app-wide: the video page, the Downloads page, the
+    // cover and the finish alerts all read this one list (Logic.dlStart/dlProgress/dlDone).
+    property var activeDownloads: []
     property var playlists: []           // library: [{id,title,kind,yt_id,count,thumbnail}]
     // Watch history: {videoId: {p,d,f,w,t}} — drives the thumbnail progress bar + WATCHED tag.
     // Loaded once at startup, reassigned (whole map) after each save so delegate bindings refresh.
@@ -87,8 +91,9 @@ Item {
     signal resolved(string forId, var info)
     signal resolveError(string forId, string message)
     signal updateFinished(bool ok, string message)
-    signal downloadProgress(string videoId, string kind, real percent)
-    signal downloadFinished(string videoId, string kind, bool ok, string message)
+    signal downloadFinished(string videoId, string kind, bool ok, string message, string title)
+    // A download was asked for: started, or already running (then nothing new starts).
+    signal downloadStarted(string videoId, string kind, string title, bool already)
 
     // One page of search results → the caller's callback (page-scoped, and drives the
     // scroll-to-load-more paging in SearchPage, mirroring channelVideos). `start` is the
@@ -567,11 +572,26 @@ Item {
             console.log("FinTube: download() IGNORED — empty videoId (kind=" + kind + ", title=" + (title || "") + ")")
             return
         }
+        var list = Logic.dlStart(backend.activeDownloads, videoId, kind, title)
+        if (list === backend.activeDownloads) {
+            // Already running: a second yt-dlp would write the same file at the same time.
+            console.log("FinTube: download already running id=" + videoId + " kind=" + kind)
+            backend.downloadStarted(videoId, kind, title || "", true)
+            return
+        }
         console.log("FinTube: download start id=" + videoId + " kind=" + kind)
+        backend.activeDownloads = list
+        backend.downloadStarted(videoId, kind, title || "", false)
         py.call("youfish.download", [videoId, title || "", kind], function() {})
     }
     function loadDownloads() {
         py.call("youfish.list_downloads", [], function(list) { backend.downloads = list || [] })
+    }
+    // Fill in an older download's thumbnail, channel, chapters and description ({ok, entry}).
+    // A network fetch that can fall back to yt-dlp, so it goes on the background lane.
+    function downloadMeta(videoId, kind, callback) {
+        var lane = backend.bgLaneReady ? pyBg : py
+        lane.call("youfish.download_meta", [videoId, kind], function(res) { callback(res || {}) })
     }
     function deleteDownload(videoId, kind) {
         py.call("youfish.delete_download", [videoId, kind], function(res) {
@@ -814,10 +834,14 @@ Item {
         }
         // Background-download progress/completion events from the Python thread.
         onReceived: {
-            if (data[0] === "download_progress")
-                backend.downloadProgress(data[1], data[2], data[3])
+            if (data[0] === "download_progress") {
+                backend.activeDownloads = Logic.dlProgress(backend.activeDownloads,
+                                                           data[1], data[2], data[3])
+            }
             else if (data[0] === "download_done") {
-                backend.downloadFinished(data[1], data[2], data[3], data[4])
+                var dl = Logic.dlDone(backend.activeDownloads, data[1], data[2])
+                backend.activeDownloads = dl.list
+                backend.downloadFinished(data[1], data[2], data[3], data[4], dl.title)
                 backend.loadDownloads()
             }
             else if (data[0] === "ytdlp_install_progress")

@@ -220,6 +220,50 @@ test("seekLinkMs", function () {
     eq(L.seekLinkMs(undefined), -1);
 });
 
+// --- downloads --------------------------------------------------------------------------------
+test("dlStart / dlProgress / dlDone keep one entry per video+kind", function () {
+    var l = L.dlStart([], "a", "video", "Clip");
+    eq(plain(l), [{ id: "a", kind: "video", title: "Clip", pct: 0 }]);
+    assert.strictEqual(L.dlStart(l, "a", "video", "Again"), l);       // no duplicate: same list
+    l = L.dlStart(l, "a", "audio", "Clip");
+    eq(l.length, 2);
+    var p = L.dlProgress(l, "a", "video", 42);
+    eq(plain(p[0]), { id: "a", kind: "video", title: "Clip", pct: 42 });
+    eq(l[0].pct, 0);                                                    // the old list is untouched
+    eq(plain(L.dlProgress([], "b", "audio", 5)), [{ id: "b", kind: "audio", title: "", pct: 5 }]);
+    var d = L.dlDone(p, "a", "video");
+    eq(d.title, "Clip"); eq(plain(d.list), [{ id: "a", kind: "audio", title: "Clip", pct: 0 }]);
+    eq(plain(L.dlDone(p, "zz", "video")), { list: plain(p), title: "" });
+    eq(plain(L.dlDone(undefined, "a", "video")), { list: [], title: "" });
+});
+test("dlFor finds this video's download", function () {
+    var l = [{ id: "a", kind: "audio", title: "", pct: 3 }];
+    eq(L.dlFor(l, "a").pct, 3); eq(L.dlFor(l, "b"), null); eq(L.dlFor(null, "a"), null);
+});
+test("dlOverallPct averages, -1 with none", function () {
+    eq(L.dlOverallPct([]), -1); eq(L.dlOverallPct(null), -1);
+    eq(L.dlOverallPct([{ pct: 50 }, { pct: 25.9 }]), 37);
+});
+test("dlNeedsMeta picks the next old entry once", function () {
+    var l = [{ id: "a", kind: "video", channel: "C" }, { id: "b", kind: "audio" },
+             { id: "c", kind: "video", channel: "" }];
+    eq(L.dlNeedsMeta(l, {}).id, "b");
+    eq(L.dlNeedsMeta(l, { "b/audio": true }), null);                 // tried, and "" counts as done
+    eq(L.dlNeedsMeta([], {}), null); eq(L.dlNeedsMeta(null, null), null);
+});
+test("dlSubtitle", function () {
+    eq(L.dlSubtitle({ channel: "Chan" }, "Video"), "Chan  ·  Video");
+    eq(L.dlSubtitle({}, "Audio"), "Audio"); eq(L.dlSubtitle(null, "Audio"), "Audio");
+});
+test("dlFailReason keeps the last line without yt-dlp's prefix", function () {
+    eq(L.dlFailReason("[youtube] abc: Downloading\nERROR: [youtube] abc-_1: Video unavailable\n\n"),
+       "Video unavailable");
+    eq(L.dlFailReason("Video downloads need ffmpeg. Install it from Providers."),
+       "Video downloads need ffmpeg. Install it from Providers.");
+    eq(L.dlFailReason("", 10), ""); eq(L.dlFailReason(undefined), "");
+    eq(L.dlFailReason("abcdefghijkl", 6), "abcde…");
+});
+
 // --- watch page: captions, recovery, reattach, history ----------------------------------------
 test("captionPref: a track's language, Off is empty", function () {
     eq(L.captionPref({ lang: "de", url: "u" }), "de");

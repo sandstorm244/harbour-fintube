@@ -38,6 +38,7 @@ DISTFILES += \
     qml/Backend.qml \
     qml/logic.js \
     qml/MprisControls.qml \
+    qml/DownloadNotifier.qml \
     qml/pages/HomePage.qml \
     qml/pages/SearchPage.qml \
     qml/pages/VideoPage.qml \

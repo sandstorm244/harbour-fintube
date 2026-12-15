@@ -70,11 +70,12 @@ Page {
     property int seekTargetMs: 0
     property string tapZone: ""       // side of a pending (undecided single/double) tap
 
-    // Download status (this video)
-    property bool downloading: false
-    property real downloadPct: 0
-    property string downloadKind: ""
-    property string downloadHint: ""  // transient "Downloaded"/"Failed" text
+    // Download status of this video, from the app-wide list, so it's right after leaving the page
+    // and coming back. The finish is announced app-wide (harbour-fintube.qml downloadAlert).
+    readonly property var downloadEntry: Logic.dlFor(app.backend.activeDownloads, page.videoId)
+    readonly property bool downloading: page.downloadEntry !== null
+    readonly property real downloadPct: page.downloadEntry ? page.downloadEntry.pct : 0
+    readonly property string downloadKind: page.downloadEntry ? page.downloadEntry.kind : ""
 
     property real playbackRate: app.backend.playbackRate || 1.0   // remembered across videos
     property var chapters: []         // [{start,title}] in seconds, from yt-dlp
@@ -261,34 +262,7 @@ Page {
 
     // Start a background download of this video's audio or muxed video.
     function startDownload(kind) {
-        page.downloadKind = kind
-        page.downloadPct = 0
-        page.downloading = true
-        page.downloadHint = ""
         app.backend.download(page.videoId, page.title, kind)
-    }
-
-    Connections {
-        target: app.backend
-        onDownloadProgress: {
-            if (videoId === page.videoId) {
-                page.downloading = true
-                page.downloadPct = percent
-            }
-        }
-        onDownloadFinished: {
-            if (videoId === page.videoId) {
-                page.downloading = false
-                page.downloadHint = ok ? qsTr("Downloaded")
-                                       : (message ? qsTr("Download failed: %1").arg(message) : qsTr("Download failed"))
-                downloadHintTimer.restart()
-            }
-        }
-    }
-    Timer {
-        id: downloadHintTimer
-        interval: 2500
-        onTriggered: page.downloadHint = ""
     }
 
     // Autoplay queue: when a playlist-launched video ends naturally, roll on to the next one
@@ -1107,7 +1081,7 @@ Page {
 
         // Download status pill (top-left).
         Rectangle {
-            visible: page.downloading || page.downloadHint.length > 0
+            visible: page.downloading
             anchors { left: parent.left; top: parent.top; margins: Theme.paddingMedium }
             radius: Theme.paddingSmall
             color: "#C8000000"
@@ -1116,11 +1090,9 @@ Page {
             Label {
                 id: dlLabel
                 anchors.centerIn: parent
-                text: page.downloading
-                      ? (page.downloadKind === "audio"
-                         ? qsTr("Downloading audio %1%").arg(Math.round(page.downloadPct))
-                         : qsTr("Downloading video %1%").arg(Math.round(page.downloadPct)))
-                      : page.downloadHint
+                text: page.downloadKind === "audio"
+                      ? qsTr("Downloading audio %1%").arg(Math.floor(page.downloadPct))
+                      : qsTr("Downloading video %1%").arg(Math.floor(page.downloadPct))
                 color: "white"
                 font.pixelSize: Theme.fontSizeExtraSmall
             }

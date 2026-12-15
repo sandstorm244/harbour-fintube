@@ -47,6 +47,10 @@ youfish._it = lambda: None
 # live extractions. Tests that exercise the in-process tier install a fake module themselves.
 _REAL_IMPORT_YT_DLP = youfish._import_yt_dlp
 youfish._import_yt_dlp = lambda: None
+# And a download's side request for its metadata (video_info + a thumbnail fetch): download tests
+# get none. DownloadMetadata puts the real one back.
+_REAL_DOWNLOAD_META = youfish._download_meta
+youfish._download_meta = lambda vid: {}
 
 
 def vf(fid, height, vcodec, fps=30, url="v", note=None):
@@ -2500,6 +2504,77 @@ class DownloadNeedsFfmpeg(unittest.TestCase):
         self.assertIn("Providers", ev[4])               # ...and WHERE to fix it
 
 
+class DownloadProgress(unittest.TestCase):
+    """One progress bar per download: a merged video download is two files (each 0-100 % in
+    yt-dlp's output) and a merge, mapped to 0-90 / 90-99 / 99 so the bar never runs twice."""
+
+    VIDEO = ["[youtube] abc: Downloading webpage",
+             "[download] Destination: /d/T [abc] video.f137.mp4",
+             "[download]   0.0% of ~ 50.00MiB at  1.00MiB/s ETA 00:50",
+             "[download]  50.0% of   50.00MiB at  2.00MiB/s ETA 00:12",
+             "[download] 100% of   50.00MiB in 00:00:25 at 2.00MiB/s",
+             "[download] Destination: /d/T [abc] video.f140.m4a",
+             "[download]  50.0% of    5.00MiB at  2.00MiB/s ETA 00:01",
+             "[download] 100% of    5.00MiB in 00:00:02 at 2.50MiB/s",
+             '[Merger] Merging formats into "/d/T [abc] video.mkv"']
+
+    def test_merged_video_maps_to_one_rising_bar(self):
+        st = {"merge": True, "part": -1}
+        out = [youfish._dl_progress(l, st) for l in self.VIDEO]
+        self.assertEqual(out, [None, None, 0.0, 45.0, 90.0, None, 94.5, 99.0, 99.0])
+
+    def test_single_file_passes_percent_through(self):
+        st = {"merge": False, "part": -1}
+        out = [youfish._dl_progress(l, st) for l in
+               ["[download] Destination: /d/T [abc] audio.m4a", "[download]  12.5% of 3MiB",
+                "[download] 100% of 3MiB", "[Merger] never for audio", "ERROR: nope"]]
+        self.assertEqual(out, [None, 12.5, 100.0, None, None])
+
+    def test_download_events_only_move_forward(self):
+        events, done = [], youfish.threading.Event()
+        lines = [l + "\n" for l in self.VIDEO]
+
+        class Proc:
+            stdout = iter(lines)
+            returncode = 1                                    # fails at the end: no file to list
+
+            def wait(self):
+                return 1
+
+        saved = dict(ff=youfish._ffmpeg_dir, path=youfish._ytdlp_path,
+                     popen=youfish.subprocess.Popen, ck=youfish._write_cookies_temp,
+                     pot=youfish._ensure_pot_server, potargs=youfish._pot_ytdlp_args,
+                     dd=youfish._downloads_dir, pyo=sys.modules.get("pyotherside"))
+        youfish._ffmpeg_dir = lambda: "/ff"
+        youfish._ytdlp_path = lambda: "/bin/yt-dlp"
+        youfish.subprocess.Popen = lambda *a, **kw: Proc()
+        youfish._write_cookies_temp = lambda: None
+        youfish._ensure_pot_server = lambda **kw: True
+        youfish._pot_ytdlp_args = lambda: []
+        youfish._downloads_dir = lambda: "/nonexistent"
+
+        def send(*a):
+            events.append(a)
+            if a[0] == "download_done":
+                done.set()
+        sys.modules["pyotherside"] = types.SimpleNamespace(send=send)
+        try:
+            youfish.download("abc", "T", "video")
+            self.assertTrue(done.wait(5), "download thread never finished")
+        finally:
+            youfish._ffmpeg_dir, youfish._ytdlp_path = saved["ff"], saved["path"]
+            youfish.subprocess.Popen, youfish._write_cookies_temp = saved["popen"], saved["ck"]
+            youfish._ensure_pot_server, youfish._pot_ytdlp_args = saved["pot"], saved["potargs"]
+            youfish._downloads_dir = saved["dd"]
+            if saved["pyo"] is not None:
+                sys.modules["pyotherside"] = saved["pyo"]
+            else:
+                sys.modules.pop("pyotherside", None)
+        pcts = [e[3] for e in events if e[0] == "download_progress"]
+        self.assertEqual(pcts, [0.0, 45.0, 90.0, 94.5, 99.0])
+        self.assertFalse(events[-1][3])                       # the done event still reports
+
+
 class PotPluginProbe(unittest.TestCase):
     """_pot_plugin_probe: one offline verbose run tells whether the installed yt-dlp resolves
     the bgutil plugin dir (the 2026-09-02 'Plugin directories: none' incident detector), plus
@@ -4613,6 +4688,152 @@ class DownloadFolder(_TmpDataDir):
         self.assertFalse(os.path.exists(f))
         self.assertTrue(os.path.exists(g))
         self.assertEqual([(d["id"], d["kind"]) for d in left], [("a", "video")])
+
+
+class DownloadMetadata(_TmpDataDir):
+    """A download is saved with what the Downloads page shows (issue #16 follow-up): a local
+    thumbnail, the channel to link to, the description and the chapters. Never at the cost of
+    the download itself; older entries are filled in on demand (download_meta)."""
+
+    INFO = {"ok": True, "info": {"uploader": "Chan", "channel_id": "UC1", "channel_url": "u",
+                                 "description": "0:00 a", "duration": 61,
+                                 "chapters": [{"start": 0, "title": "a"}], "upload_date": "20261201",
+                                 "title": "T", "view_count": 5}}
+
+    def setUp(self):
+        super().setUp()
+        self._saved = dict(vi=youfish.video_info, th=youfish._download_thumb,
+                           uo=youfish.urllib.request.urlopen, dm=youfish._download_meta)
+        youfish._download_meta = _REAL_DOWNLOAD_META
+        youfish.video_info = lambda vid: self.INFO
+        youfish._download_thumb = lambda vid: "/thumbs/%s.jpg" % vid
+
+    def tearDown(self):
+        youfish.video_info = self._saved["vi"]
+        youfish._download_thumb = self._saved["th"]
+        youfish.urllib.request.urlopen = self._saved["uo"]
+        youfish._download_meta = self._saved["dm"]
+        super().tearDown()
+
+    def test_meta_shape_and_failure(self):
+        m = youfish._download_meta("abc")
+        self.assertEqual(m["channel"], "Chan")
+        self.assertEqual(m["thumb"], "/thumbs/abc.jpg")
+        self.assertEqual(m["chapters"], [{"start": 0, "title": "a"}])
+        self.assertNotIn("view_count", m)
+        youfish.video_info = lambda vid: {"ok": False, "error": "offline"}
+        self.assertEqual(youfish._download_meta("abc"), {})
+
+        def boom(vid):
+            raise RuntimeError("x")
+        youfish.video_info = boom
+        self.assertEqual(youfish._download_meta("abc"), {})
+
+    def test_backfill_an_old_entry(self):
+        f = os.path.join(self._tmp, "a.mp4")
+        open(f, "w").close()
+        youfish._save_downloads([{"id": "a", "kind": "video", "title": "T", "path": f}])
+        r = youfish.download_meta("a", "video")
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["entry"]["channel_id"], "UC1")
+        self.assertEqual(youfish.list_downloads()[0]["description"], "0:00 a")   # stored
+        self.assertFalse(youfish.download_meta("zz", "video")["ok"])             # unknown
+        youfish.video_info = lambda vid: {"ok": False}
+        r = youfish.download_meta("a", "video")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["entry"]["channel"], "Chan")                         # kept as was
+
+    def test_thumbnail_saved_once_and_only_a_jpeg(self):
+        youfish._download_thumb = self._saved["th"]
+        calls = []
+
+        class Resp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def urlopen(req, timeout=0):
+            calls.append(req.full_url)
+            return Resp(self.body)
+        youfish.urllib.request.urlopen = urlopen
+        self.body = b"<html>nope"
+        self.assertEqual(youfish._download_thumb("abc"), "")
+        self.body = b"\xff\xd8\xff\xe0jpegdata"
+        p = youfish._download_thumb("a/../bc")                    # sanitised like the download id
+        self.assertEqual(os.path.basename(p), "abc.jpg")
+        with open(p, "rb") as fh:
+            self.assertEqual(fh.read(), self.body)
+        self.assertEqual(youfish._download_thumb("abc"), p)        # cached: no second fetch
+        self.assertEqual(len(calls), 2)
+        self.assertIn("/vi/abc/mqdefault.jpg", calls[-1])
+        self.assertEqual(youfish._download_thumb(""), "")
+
+        def fail(req, timeout=0):
+            raise OSError("offline")
+        youfish.urllib.request.urlopen = fail
+        self.assertEqual(youfish._download_thumb("other"), "")
+
+    def test_delete_drops_the_thumbnail_with_the_last_download(self):
+        d = youfish._download_thumbs_dir()
+        os.makedirs(d)
+        thumb = os.path.join(d, "a.jpg")
+        open(thumb, "w").close()
+        f, g = os.path.join(self._tmp, "a.m4a"), os.path.join(self._tmp, "a.mkv")
+        open(f, "w").close()
+        open(g, "w").close()
+        youfish._save_downloads([{"id": "a", "kind": "audio", "path": f},
+                                 {"id": "a", "kind": "video", "path": g}])
+        youfish.delete_download("a", "audio")
+        self.assertTrue(os.path.exists(thumb))                    # the video still uses it
+        youfish.delete_download("a", "video")
+        self.assertFalse(os.path.exists(thumb))
+
+    def test_finished_download_is_saved_with_its_metadata(self):
+        events, done = [], youfish.threading.Event()
+        out = os.path.join(self._tmp, "T [abc] audio.m4a")
+
+        class Proc:
+            stdout = iter(["[download] 100% of 1MiB\n"])
+            returncode = 0
+
+            def wait(self):
+                open(out, "w").close()
+                return 0
+
+        saved = dict(path=youfish._ytdlp_path, popen=youfish.subprocess.Popen,
+                     ck=youfish._write_cookies_temp, pot=youfish._ensure_pot_server,
+                     potargs=youfish._pot_ytdlp_args, dd=youfish._downloads_dir,
+                     pyo=sys.modules.get("pyotherside"))
+        youfish._ytdlp_path = lambda: "/bin/yt-dlp"
+        youfish.subprocess.Popen = lambda *a, **kw: Proc()
+        youfish._write_cookies_temp = lambda: None
+        youfish._ensure_pot_server = lambda **kw: True
+        youfish._pot_ytdlp_args = lambda: []
+        youfish._downloads_dir = lambda: self._tmp
+
+        def send(*a):
+            events.append(a)
+            if a[0] == "download_done":
+                done.set()
+        sys.modules["pyotherside"] = types.SimpleNamespace(send=send)
+        try:
+            youfish.download("abc", "T", "audio")
+            self.assertTrue(done.wait(5), "download thread never finished")
+        finally:
+            youfish._ytdlp_path, youfish.subprocess.Popen = saved["path"], saved["popen"]
+            youfish._write_cookies_temp, youfish._ensure_pot_server = saved["ck"], saved["pot"]
+            youfish._pot_ytdlp_args, youfish._downloads_dir = saved["potargs"], saved["dd"]
+            if saved["pyo"] is not None:
+                sys.modules["pyotherside"] = saved["pyo"]
+            else:
+                sys.modules.pop("pyotherside", None)
+        self.assertTrue(events[-1][3], events[-1])
+        e = youfish.list_downloads()[0]
+        self.assertEqual((e["id"], e["kind"], e["path"]), ("abc", "audio", out))
+        self.assertEqual((e["channel"], e["thumb"]), ("Chan", "/thumbs/abc.jpg"))
+        self.assertEqual(e["chapters"], [{"start": 0, "title": "a"}])
 
 
 class AtomicJsonWrite(_TmpDataDir):

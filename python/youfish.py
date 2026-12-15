@@ -7352,7 +7352,8 @@ _downloads_lock = threading.RLock()
 
 
 def list_downloads():
-    """Completed downloads: [{id, title, kind, path}, ...]. Drops entries whose file is gone."""
+    """Completed downloads: [{id, title, kind, path}, ...], newer ones also with the metadata in
+    _DL_META_KEYS (thumb, channel, chapters...). Drops entries whose file is gone."""
     with _downloads_lock:
         try:
             with open(_downloads_path()) as f:
@@ -7373,6 +7374,118 @@ def _save_downloads(lst):
         _atomic_write_json(_downloads_path(), lst)
     except Exception:
         pass
+
+
+_DL_META_WAIT = 10        # seconds a finished download waits for its metadata request
+_DL_META_KEYS = ("thumb", "channel", "channel_id", "channel_url", "description", "duration", "chapters",
+                 "upload_date")
+
+
+def _download_meta(video_id):
+    """What the Downloads page shows next to a saved file: the thumbnail, the channel (to link to
+    it), the description and the chapters. From video_info (InnerTube first, ~0.5s) and one image
+    fetch; {} when the info fails, so a download is never lost over its metadata."""
+    try:
+        res = video_info(video_id)
+    except Exception:
+        return {}
+    if not (res and res.get("ok")):
+        return {}
+    info = res.get("info") or {}
+    return {"thumb": _download_thumb(video_id),
+            "channel": info.get("uploader") or "",
+            "channel_id": info.get("channel_id") or "",
+            "channel_url": info.get("channel_url") or "",
+            "description": info.get("description") or "",
+            "duration": info.get("duration") or 0,
+            "chapters": info.get("chapters") or [],
+            "upload_date": info.get("upload_date") or ""}
+
+
+def _download_thumbs_dir():
+    return os.path.join(_data_dir(), "download-thumbs")
+
+
+def _download_thumb(video_id):
+    """Save the video's thumbnail (YouTube's 320x180 JPEG) for the Downloads list, so it shows
+    offline too. In the app's own data dir, not the download folder: it's the app's, not the
+    user's. Returns the file path, or "" when it can't be fetched."""
+    vid = re.sub(r"[^\w-]", "", video_id or "")[:64]
+    if not vid:
+        return ""
+    path = os.path.join(_download_thumbs_dir(), vid + ".jpg")
+    if os.path.exists(path):
+        return path
+    try:
+        req = urllib.request.Request("https://i.ytimg.com/vi/%s/mqdefault.jpg" % vid,
+                                     headers={"User-Agent": _BROWSER_UA})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = r.read(2 * 1024 * 1024)
+        if not data.startswith(b"\xff\xd8"):         # not a JPEG: an error page, keep nothing
+            return ""
+        os.makedirs(_download_thumbs_dir(), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+        return path
+    except Exception:
+        return ""
+
+
+def _remove_download_thumb(video_id, keep):
+    """Delete a video's saved thumbnail once no remaining download (keep) uses it."""
+    if any(d.get("id") == video_id for d in keep):
+        return
+    vid = re.sub(r"[^\w-]", "", video_id or "")[:64]
+    try:
+        os.remove(os.path.join(_download_thumbs_dir(), vid + ".jpg"))
+    except OSError:
+        pass
+
+
+def download_meta(video_id, kind):
+    """Fill in the metadata of a download saved before it was stored with one (channel, chapters,
+    description). Returns {ok, entry}; ok False (entry unchanged) when the download is unknown or
+    the metadata can't be fetched (offline), so the page simply shows less."""
+    with _downloads_lock:
+        lst = list_downloads()
+        entry = next((d for d in lst if d.get("id") == video_id and d.get("kind") == kind), None)
+    if entry is None:
+        return {"ok": False, "entry": None}
+    meta = _download_meta(video_id)
+    if not meta:
+        return {"ok": False, "entry": entry}
+    with _downloads_lock:                      # re-read: a download may have finished meanwhile
+        lst = list_downloads()
+        for d in lst:
+            if d.get("id") == video_id and d.get("kind") == kind:
+                d.update(meta)
+                entry = d
+        _save_downloads(lst)
+    return {"ok": True, "entry": entry}
+
+
+def _dl_progress(line, st):
+    """Overall percent of a download after one line of yt-dlp's output, or None when the line
+    moves nothing. A merged video download is two files and then a merge, each file counting
+    0-100 % on its own, so the bar used to run twice. With st["merge"] the video maps to 0-90 %,
+    the audio to 90-99 % and the merge to 99 (the done event is 100). st carries "part", the
+    index of the file being written (-1 before the first), between lines."""
+    if "[download] Destination:" in line:
+        st["part"] = st.get("part", -1) + 1
+        return None
+    if "[Merger]" in line:
+        return 99.0 if st.get("merge") else None
+    m = re.search(r"\[download\]\s+([\d.]+)%", line)
+    if not m:
+        return None
+    pct = min(float(m.group(1)), 100.0)
+    if not st.get("merge"):
+        return pct
+    if st.get("part", -1) <= 0:
+        return pct * 0.9
+    return 90.0 + pct * 0.09
 
 
 def download(video_id, title, kind):
@@ -7418,6 +7531,12 @@ def download(video_id, title, kind):
     base = os.path.join(_downloads_dir(), "%s [%s] %s" % (_safe_name(title), vid, kind))
 
     def run():
+        # The metadata comes from its own request, alongside the download (which takes far
+        # longer), and is waited for briefly at the end. A failure only means a barer entry.
+        meta = {}
+        meta_thread = threading.Thread(target=lambda: meta.update(_download_meta(video_id)),
+                                       daemon=True)
+        meta_thread.start()
         ck = _write_cookies_temp()   # authenticated download (age-gated / members); rm in finally
         try:
             _ensure_pot_server()  # a download is just as PO-gated as playback
@@ -7436,6 +7555,7 @@ def download(video_id, title, kind):
                 # as every other child in this module (D6).
                 preexec_fn=_set_pdeathsig)
             last = -1
+            st = {"merge": bool(merge), "part": -1}
             tail = []                              # keep the last lines to explain a failure
             for line in proc.stdout:
                 s = line.rstrip()
@@ -7443,12 +7563,10 @@ def download(video_id, title, kind):
                     tail.append(s)
                     if len(tail) > 15:
                         tail.pop(0)
-                m = re.search(r"\[download\]\s+([\d.]+)%", line)
-                if m:
-                    pct = float(m.group(1))
-                    if int(pct) != last:
-                        last = int(pct)
-                        pyotherside.send("download_progress", video_id, kind, pct)
+                pct = _dl_progress(line, st)
+                if pct is not None and int(pct) > last:     # one event per whole percent, forward
+                    last = int(pct)
+                    pyotherside.send("download_progress", video_id, kind, pct)
             proc.wait()
             fpath = base + "." + ext
             if proc.returncode == 0 and not os.path.exists(fpath):
@@ -7456,11 +7574,14 @@ def download(video_id, title, kind):
                 cand = glob.glob(glob.escape(base) + ".*")   # base has "[id]": a glob class
                 fpath = cand[0] if cand else fpath
             if proc.returncode == 0 and os.path.exists(fpath):
+                meta_thread.join(_DL_META_WAIT)    # outside the lock: it may take a while
                 with _downloads_lock:
                     lst = [d for d in list_downloads()
                            if not (d.get("id") == video_id and d.get("kind") == kind)]
-                    lst.insert(0, {"id": video_id, "title": title or video_id,
-                                   "kind": kind, "path": fpath})
+                    entry = {"id": video_id, "title": title or video_id, "kind": kind,
+                             "path": fpath}
+                    entry.update({k: meta[k] for k in _DL_META_KEYS if k in meta})
+                    lst.insert(0, entry)
                     _save_downloads(lst)
                 pyotherside.send("download_done", video_id, kind, True, "")
             else:
@@ -7493,6 +7614,7 @@ def delete_download(video_id, kind):
             else:
                 keep.append(d)
         _save_downloads(keep)
+        _remove_download_thumb(video_id, keep)
     return {"ok": True, "downloads": keep}
 
 
