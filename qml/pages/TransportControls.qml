@@ -20,8 +20,11 @@ Item {
     property bool isPlaying: false
     property real playbackRate: 1.0
     property bool speedEnabled: true
-    property var chapters: []          // [{start,title}] seconds — ticks on the scrubber
+    property var chapters: []          // [{start,title}] seconds — ticks on the scrubber + the
+                                       // gear's Chapters list
     property string currentChapter: ""
+    readonly property int currentChapterIndex: Logic.chapterIndex(root.chapters, root.positionMs / 1000)
+    readonly property bool chaptersAvailable: root.chapters.length > 1
     property bool fullscreen: false    // true when the page is in forced-landscape mode
     property var qualities: []         // [{itag,label,video_url}] highest-first
     property string currentQuality: "" // label of the track playing now
@@ -32,7 +35,7 @@ Item {
     // list, a per-setting drill-in, and (for captions) a further Translate drill-in.
     property var speeds: [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
     property bool playbackMenuOpen: false // parent reads this to hold the controls open
-    property string playbackSection: ""   // "" main | "captions" | "translate" | "quality" | "speed"
+    property string playbackSection: ""   // "" main | "chapters" | "captions" | "translate" | "quality" | "speed"
 
     // Captions. tracks = the short real list (Off + manual + one ASR/lang); translations = the
     // big auto-translate set, demoted behind the "Translate…" drill-in so the menu never explodes.
@@ -146,7 +149,7 @@ Item {
     Rectangle {
         id: gearButton
         visible: (root.qualityEnabled && root.qualities.length > 0) || root.speedEnabled
-                 || root.captionAvailable || root.audioAvailable
+                 || root.captionAvailable || root.audioAvailable || root.chaptersAvailable
         anchors {
             right: parent.right; top: parent.top
             rightMargin: Theme.horizontalPageMargin; topMargin: Theme.paddingMedium
@@ -238,11 +241,24 @@ Item {
                 right: fsButton.left; rightMargin: Theme.paddingMedium
                 verticalCenter: fsButton.verticalCenter
             }
-            text: root.currentChapter
+            text: root.currentChapter + (root.chaptersAvailable ? "  ›" : "")
             truncationMode: TruncationMode.Fade
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: Math.round(Theme.fontSizeExtraSmall * 0.85)
-            color: "#99FFFFFF"
+            color: chapterTap.pressed ? Theme.highlightColor : "#99FFFFFF"
+            // Tap the chapter title → the chapter list (the gear's Chapters page), to jump.
+            MouseArea {
+                id: chapterTap
+                enabled: root.chaptersAvailable
+                anchors.fill: parent
+                anchors.topMargin: -Theme.paddingMedium
+                anchors.bottomMargin: -Theme.paddingSmall
+                onClicked: {
+                    root.playbackMenuOpen = true
+                    root.playbackSection = "chapters"
+                    root.interacted()
+                }
+            }
         }
 
         // Fullscreen toggle: drawn corner brackets (outward = enter, inward = exit), so no
@@ -358,7 +374,10 @@ Item {
             y: gearButton.y + gearButton.height + Theme.paddingSmall
             radius: Theme.paddingSmall
             color: "#E6000000"
-            width: Math.min(root.width - 2 * Theme.horizontalPageMargin, root.width * 0.52)
+            // Chapter titles are long: that list gets the full width.
+            width: root.playbackSection === "chapters"
+                   ? root.width - 2 * Theme.horizontalPageMargin
+                   : Math.min(root.width - 2 * Theme.horizontalPageMargin, root.width * 0.52)
             // Main list sizes to content; a drill-in list fills the room below the gear so a long
             // resolution/speed list scrolls inside the panel (in portrait the video is a strip).
             height: root.playbackSection === ""
@@ -377,6 +396,31 @@ Item {
                 Column {
                     id: mainCol
                     width: playbackPanel.width
+                Rectangle {                              // Chapters row (videos with chapters)
+                    visible: root.chaptersAvailable
+                    width: mainCol.width; height: Theme.itemSizeExtraSmall
+                    color: chRow.pressed ? "#33FFFFFF" : "transparent"
+                    Label {
+                        id: chName
+                        anchors { left: parent.left; leftMargin: Theme.horizontalPageMargin
+                                  verticalCenter: parent.verticalCenter }
+                        text: qsTr("Chapters"); font.pixelSize: Theme.fontSizeSmall; color: "white"
+                    }
+                    Label {
+                        anchors { right: chChev.left; rightMargin: Theme.paddingSmall
+                                  left: chName.right; leftMargin: Theme.paddingMedium
+                                  verticalCenter: parent.verticalCenter }
+                        text: root.currentChapter
+                        truncationMode: TruncationMode.Fade; horizontalAlignment: Text.AlignRight
+                        font.pixelSize: Theme.fontSizeSmall; color: Theme.highlightColor
+                    }
+                    Label { id: chChev
+                        anchors { right: parent.right; rightMargin: Theme.horizontalPageMargin
+                                  verticalCenter: parent.verticalCenter }
+                        text: "›"; font.pixelSize: Theme.fontSizeLarge; color: "#99FFFFFF" }
+                    MouseArea { id: chRow; anchors.fill: parent
+                        onClicked: { root.playbackSection = "chapters"; root.interacted() } }
+                }
                 Rectangle {                              // Subtitles row
                     visible: root.captionAvailable
                     width: mainCol.width; height: Theme.itemSizeExtraSmall
@@ -472,6 +516,72 @@ Item {
                 }
                 }
                 VerticalScrollDecorator {}
+            }
+
+            // --- Level 2: Chapters — start time + title; the playing one is lit. Tap to jump. ---
+            Item {
+                visible: root.playbackSection === "chapters"
+                anchors.fill: parent
+                Rectangle {
+                    id: chBack
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    height: Theme.itemSizeExtraSmall
+                    color: chBackArea.pressed ? "#33FFFFFF" : "transparent"
+                    Label {
+                        anchors { left: parent.left; leftMargin: Theme.paddingMedium
+                                  verticalCenter: parent.verticalCenter }
+                        text: qsTr("‹  Chapters"); font.pixelSize: Theme.fontSizeSmall; color: "white"
+                    }
+                    MouseArea { id: chBackArea; anchors.fill: parent
+                        onClicked: { root.playbackSection = ""; root.interacted() } }
+                }
+                SilicaFlickable {
+                    id: chFlick
+                    anchors { left: parent.left; right: parent.right
+                              top: chBack.bottom; bottom: parent.bottom }
+                    clip: true
+                    contentHeight: chCol.height
+                    // Open on the playing chapter, one row of context above it.
+                    onVisibleChanged: if (visible) {
+                        var y = (root.currentChapterIndex - 1) * Theme.itemSizeExtraSmall
+                        contentY = Math.max(0, Math.min(y, contentHeight - height))
+                    }
+                    Column {
+                        id: chCol
+                        width: parent.width
+                        Repeater {
+                            model: root.chaptersAvailable ? root.chapters : 0
+                            delegate: Rectangle {
+                                readonly property bool current: index === root.currentChapterIndex
+                                width: chCol.width; height: Theme.itemSizeExtraSmall
+                                color: chItemArea.pressed ? "#33FFFFFF" : "transparent"
+                                Label {
+                                    id: chTime
+                                    anchors { left: parent.left; leftMargin: Theme.horizontalPageMargin
+                                              verticalCenter: parent.verticalCenter }
+                                    text: root.fmt(modelData.start * 1000)
+                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    color: current ? Theme.highlightColor : "#99FFFFFF"
+                                }
+                                Label {
+                                    anchors { left: chTime.right; leftMargin: Theme.paddingMedium
+                                              right: parent.right; rightMargin: Theme.horizontalPageMargin
+                                              verticalCenter: parent.verticalCenter }
+                                    text: modelData.title
+                                    truncationMode: TruncationMode.Fade
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.bold: current
+                                    color: current ? Theme.highlightColor : "white"
+                                }
+                                MouseArea { id: chItemArea; anchors.fill: parent
+                                    onClicked: { root.playbackMenuOpen = false
+                                                 root.seekRequested(Math.round(modelData.start * 1000))
+                                                 root.interacted() } }
+                            }
+                        }
+                    }
+                    VerticalScrollDecorator {}
+                }
             }
 
             // --- Level 2: Quality list ---

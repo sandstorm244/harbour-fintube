@@ -60,6 +60,7 @@ DISTFILES += \
     qml/pages/HistoryPage.qml \
     qml/pages/KeepDisplayOn.qml \
     qml/pages/KeepAwake.qml \
+    qml/pages/TimestampLabel.qml \
     qml/cover/CoverPage.qml \
     python/youfish.py \
     python/innertube.py \

@@ -137,15 +137,54 @@ function nextQueueIndex(queue, index) {
     return (queue && ni < queue.length && queue[ni] && queue[ni].id) ? ni : -1
 }
 
-// Title of the chapter playing at `pos` (seconds): the last one that has started. "" before the
+// Index of the chapter playing at `pos` (seconds): the last one that has started. -1 before the
 // first chapter or when there are none. Chapters are sorted by start.
-function chapterAt(chapters, pos) {
-    var t = ""
+function chapterIndex(chapters, pos) {
+    var idx = -1
     for (var i = 0; i < (chapters || []).length; i++) {
-        if (pos >= chapters[i].start) t = chapters[i].title
+        if (pos >= chapters[i].start) idx = i
         else break
     }
-    return t
+    return idx
+}
+
+// Title of the chapter playing at `pos` (seconds); "" when chapterIndex finds none.
+function chapterAt(chapters, pos) {
+    var i = chapterIndex(chapters, pos)
+    return i < 0 ? "" : chapters[i].title
+}
+
+// A timestamp in description or comment text, as YouTube links them: "1:23", "12:05", "1:02:03".
+// Not one glued to a word, a URL path, a decimal or another colon field ("16:9", "v1:23", "a/1:23").
+var _TS_RE = /(^|[^\w:.\/])((?:(\d{1,2}):)?(\d{1,2}):(\d\d))(?![\w:])/g
+
+// `text` with every playable timestamp as a "seek:<seconds>" link, in Qt's StyledText; "" when it
+// has none, so the label keeps showing the plain text untouched. A timestamp past `durationSec`
+// stays text (unknown duration, 0: every timestamp links). Line breaks and runs of spaces are kept.
+function linkifyTimestamps(text, durationSec) {
+    if (!text)
+        return ""
+    var found = false
+    var esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    var out = esc.replace(_TS_RE, function (m, pre, ts, h, mi, s) {
+        var mm = parseInt(mi, 10), ss = parseInt(s, 10)
+        if (ss > 59 || (h && mm > 59))
+            return m
+        var sec = (h ? parseInt(h, 10) * 3600 : 0) + mm * 60 + ss
+        if (durationSec > 0 && sec > durationSec)
+            return m
+        found = true
+        return pre + "<a href=\"seek:" + sec + "\">" + ts + "</a>"
+    })
+    if (!found)
+        return ""
+    return out.replace(/\r?\n/g, "<br>").replace(/  /g, " &nbsp;")
+}
+
+// Milliseconds a linkifyTimestamps link points at; -1 for any other link.
+function seekLinkMs(link) {
+    var m = /^seek:(\d+)$/.exec(link || "")
+    return m ? parseInt(m[1], 10) * 1000 : -1
 }
 
 // --- Watch page: captions, recovery, reattach, history ------------------------------------------

@@ -181,6 +181,44 @@ test("chapterAt", function () {
     eq(L.chapterAt(ch, 30), "Intro"); eq(L.chapterAt(ch, 60), "Main");
     eq(L.chapterAt([{ start: 10, title: "X" }], 5), ""); eq(L.chapterAt([], 5), "");
 });
+test("chapterIndex", function () {
+    var ch = [{ start: 0, title: "Intro" }, { start: 60, title: "Main" }, { start: 90, title: "End" }];
+    eq(L.chapterIndex(ch, 0), 0); eq(L.chapterIndex(ch, 59.9), 0); eq(L.chapterIndex(ch, 60), 1);
+    eq(L.chapterIndex(ch, 500), 2);
+    eq(L.chapterIndex([{ start: 10, title: "X" }], 5), -1);
+    eq(L.chapterIndex([], 5), -1); eq(L.chapterIndex(undefined, 5), -1);
+});
+
+// --- timestamp links (description, comments) --------------------------------------------------
+test("linkifyTimestamps: no timestamp keeps the plain text", function () {
+    eq(L.linkifyTimestamps("", 100), ""); eq(L.linkifyTimestamps(undefined, 100), "");
+    eq(L.linkifyTimestamps("Shot in 16:9 at 4K, ratio 4:3", 600), "");
+    eq(L.linkifyTimestamps("v1:23 a/1:23 1.2:30 1:234 12:34:56:78", 99999), "");
+});
+test("linkifyTimestamps: chapter list", function () {
+    eq(L.linkifyTimestamps("0:00 Intro\n1:05 Build\n1:02:03 End", 4000),
+       "<a href=\"seek:0\">0:00</a> Intro<br><a href=\"seek:65\">1:05</a> Build<br>"
+       + "<a href=\"seek:3723\">1:02:03</a> End");
+});
+test("linkifyTimestamps: inline, punctuation, title before the time", function () {
+    eq(L.linkifyTimestamps("Best part (2:31), see 10:00.", 900),
+       "Best part (<a href=\"seek:151\">2:31</a>), see <a href=\"seek:600\">10:00</a>.");
+    eq(L.linkifyTimestamps("Outro - 12:05", 900), "Outro - <a href=\"seek:725\">12:05</a>");
+});
+test("linkifyTimestamps: past the end or invalid stays text", function () {
+    eq(L.linkifyTimestamps("at 2:00 and 9:00", 300), "at <a href=\"seek:120\">2:00</a> and 9:00");
+    eq(L.linkifyTimestamps("1:75 and 1:60:00 and 0:30", 300), "1:75 and 1:60:00 and <a href=\"seek:30\">0:30</a>");
+    eq(L.linkifyTimestamps("75:00", 0), "<a href=\"seek:4500\">75:00</a>");    // unknown length: link
+});
+test("linkifyTimestamps: escapes markup and keeps spacing", function () {
+    eq(L.linkifyTimestamps("<b>1:00</b> & co\r\n  x", 100),
+       "&lt;b&gt;<a href=\"seek:60\">1:00</a>&lt;/b&gt; &amp; co<br> &nbsp;x");
+});
+test("seekLinkMs", function () {
+    eq(L.seekLinkMs("seek:65"), 65000); eq(L.seekLinkMs("seek:0"), 0);
+    eq(L.seekLinkMs("https://example.com"), -1); eq(L.seekLinkMs(""), -1);
+    eq(L.seekLinkMs(undefined), -1);
+});
 
 // --- watch page: captions, recovery, reattach, history ----------------------------------------
 test("captionPref: a track's language, Off is empty", function () {

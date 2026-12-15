@@ -199,6 +199,11 @@ result reaches the screen. Lines without it are only checked here.
 - [ ] Comments load by themselves a few seconds in; "show replies" and "show more" work.
       (Auto: `CommentsThreads`, `InnertubeEngineWiring`.)
 - [ ] Chapters show the current chapter name. (Auto: `chapterAt`.)
+- [ ] Tapping the chapter name (or gear → Chapters) lists the chapters with the playing one lit,
+      scrolled into view; tapping one jumps there. (Auto: `chapterIndex`.)
+- [ ] Timestamps in the description and in comments are links that jump there; ones past the end,
+      "16:9" and the like stay text, as does everything in the details-only view. A description
+      with links keeps its line breaks and "Show more". (Auto: `linkifyTimestamps`, `seekLinkMs`.)
 - [ ] Related videos page opens and plays. (Auto: `Related`.)
 - [ ] Share, copy link, open in browser.
 - [ ] "Video details" from a row menu shows info without playing.

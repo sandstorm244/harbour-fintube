@@ -155,6 +155,14 @@ Page {
         else if (mediaPlayer.seekable)
             mediaPlayer.seek(ms)
     }
+    // A timestamp tapped in the description or a comment. Only while this page plays the video
+    // (the shared player may belong to another page); the controls show so the jump is visible.
+    function seekFromText(ms) {
+        if (page.useGst && !page.holdsPlayer)
+            return
+        page.seekTo(ms)
+        page.controlsShown = true
+    }
     // One 10s step of a double-tap seek in the given zone; stacks while the gesture is live.
     function applySeekStep(zone) {
         var st = Logic.seekStep({ active: page.seekActive, zone: page.seekZone,
@@ -1390,12 +1398,15 @@ Page {
             // (Resolution picker moved into the video overlay — the quality pill, left of
             //  the speed pill; tapping it opens a menu of resolutions. See TransportControls.)
 
-            Label {
+            TimestampLabel {
                 id: descLabel
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 visible: page.description.length > 0
-                text: page.description
+                plainText: page.description
+                links: !page.infoOnly
+                durationSec: Math.floor(page.durationMs / 1000)
+                onSeekRequested: page.seekFromText(ms)
                 wrapMode: Text.Wrap
                 maximumLineCount: page.descExpanded ? 100000 : 5
                 elide: page.descExpanded ? Text.ElideNone : Text.ElideRight
@@ -1564,9 +1575,12 @@ Page {
                                          ? Theme.highlightColor : Theme.secondaryHighlightColor
                                 truncationMode: TruncationMode.Fade
                             }
-                            Label {
+                            TimestampLabel {
                                 width: parent.width
-                                text: c ? c.text : ""
+                                plainText: c ? c.text : ""
+                                links: !page.infoOnly
+                                durationSec: Math.floor(page.durationMs / 1000)
+                                onSeekRequested: page.seekFromText(ms)
                                 wrapMode: Text.Wrap
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: Theme.primaryColor
@@ -1638,9 +1652,12 @@ Page {
                                                          ? Theme.highlightColor : Theme.secondaryColor
                                                 truncationMode: TruncationMode.Fade
                                             }
-                                            Label {
+                                            TimestampLabel {
                                                 width: parent.width
-                                                text: r ? r.text : ""
+                                                plainText: r ? r.text : ""
+                                                links: !page.infoOnly
+                                                durationSec: Math.floor(page.durationMs / 1000)
+                                                onSeekRequested: page.seekFromText(ms)
                                                 wrapMode: Text.Wrap
                                                 font.pixelSize: Theme.fontSizeExtraSmall
                                                 color: Theme.primaryColor
