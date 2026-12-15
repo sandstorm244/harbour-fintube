@@ -194,6 +194,11 @@ result reaches the screen. Lines without it are only checked here.
 - [ ] Results scroll endlessly with no duplicates. (Auto: `dedupPage`, `searchHasMore`.)
 - [ ] Filters (sort, date, length) change the results. (Auto: `SearchFilterSp`, `SearchFiltersRouting`.)
 - [ ] A channel result opens the channel.
+- [ ] Paste a YouTube link into Search and press Enter: a video link (youtu.be, watch, shorts,
+      music.youtube.com) opens the video, an @channel link the channel, a playlist link saves it.
+      No suggestions show while a link is in the field. A YouTube link to something else (e.g.
+      /feed/history) shows "That link doesn't point to …"; "youtube.com tutorial" still searches.
+      (Auto: `looksLikeYoutubeLink`, `routeFor`.)
 
 ### Channels and subscriptions
 

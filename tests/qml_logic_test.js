@@ -321,6 +321,19 @@ test("dbusUrlArg: string or one-element array", function () {
     eq(L.dbusUrlArg(["https://youtu.be/x"]), "https://youtu.be/x");
     eq(L.dbusUrlArg([]), ""); eq(L.dbusUrlArg(null), "");
 });
+test("looksLikeYoutubeLink: pasted links, not queries", function () {
+    eq(L.looksLikeYoutubeLink("https://youtu.be/dQw4w9WgXcQ?si=abc"), true);
+    eq(L.looksLikeYoutubeLink("  https://www.youtube.com/watch?v=dQw4w9WgXcQ  "), true);
+    eq(L.looksLikeYoutubeLink("m.youtube.com/shorts/dQw4w9WgXcQ"), true);
+    eq(L.looksLikeYoutubeLink("https://music.youtube.com/watch?v=dQw4w9WgXcQ"), true);
+    eq(L.looksLikeYoutubeLink("youtube.com/@somechannel"), true);
+    eq(L.looksLikeYoutubeLink("youtube.com"), false);
+    eq(L.looksLikeYoutubeLink("youtube.com tutorial"), false);
+    eq(L.looksLikeYoutubeLink("how to youtu.be/x"), false);
+    eq(L.looksLikeYoutubeLink("https://notyoutube.com/watch?v=dQw4w9WgXcQ"), false);
+    eq(L.looksLikeYoutubeLink("https://example.com/youtube.com/x"), false);
+    eq(L.looksLikeYoutubeLink(""), false);
+});
 test("routeFor", function () {
     eq(plain(L.routeFor({ kind: "video", id: "abc", url: "u" })), { page: "video", id: "abc" });
     eq(plain(L.routeFor({ kind: "video", url: "u" })), { page: "video", id: "u" });

@@ -287,8 +287,9 @@ ApplicationWindow {
 
     // Open incoming youtube.com / youtu.be links (from the browser or another app). The URL
     // dispatcher calls this D-Bus method (see the .desktop X-Maemo-Service); Python classifies
-    // the link and we route to the right page. Videos + channels now; playlists land in Batch C.
-    function routeUrl(url) {
+    // the link and we route to the right page. The Search page routes pasted links here too, and
+    // passes onDone(routed) to say when the link pointed at nothing it can open.
+    function routeUrl(url, onDone) {
         if (!url)
             return
         if (!backend.pyReady) {   // module still importing (cold launch) — buffer, flush on ready
@@ -297,6 +298,8 @@ ApplicationWindow {
         }
         backend.parseUrl(url, function(res) {
             var r0 = Logic.routeFor(res)
+            if (onDone)
+                onDone(!!r0)
             if (!r0)
                 return
             if (r0.page === "video")

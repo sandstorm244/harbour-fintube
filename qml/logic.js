@@ -261,6 +261,17 @@ function routeFor(res) {
     return null
 }
 
+// Whether search-field text is a pasted YouTube link rather than a query: one word whose host is
+// youtube.com (any subdomain: www., m., music.) or youtu.be, followed by a path. A bare
+// "youtube.com" stays a search. The engine's parse_youtube_url then picks out the id and ignores
+// tracking parameters like si=.
+function looksLikeYoutubeLink(text) {
+    var t = String(text || "").trim();
+    if (!t || /\s/.test(t))
+        return false;
+    return /^(https?:\/\/)?([\w-]+\.)*(youtube\.com|youtu\.be)\//i.test(t);
+}
+
 // An engine result as a toast: {ok, text}. text is "" when the engine gave none, and the caller
 // shows its own translated fallback.
 function resultMessage(res) {

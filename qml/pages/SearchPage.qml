@@ -37,6 +37,23 @@ Page {
         page.loadResults(1)
     }
 
+    // Enter in the field: a pasted YouTube link opens what it points at (for links only on the
+    // clipboard, e.g. copied in the Browser, which never hands them to FinTube); anything else
+    // is a search.
+    function submit(q) {
+        if (Logic.looksLikeYoutubeLink(q)) {
+            suggestTimer.stop()
+            page.suggestBlocked = true
+            page.suggestions = []
+            app.routeUrl(String(q).trim(), function(routed) {
+                if (!routed)
+                    app.showToast(qsTr("That link doesn't point to a video, channel or playlist."))
+            })
+            return
+        }
+        page.runSearch(q)
+    }
+
     function runSearch(q) {
         if (!q || q.length === 0)
             return
@@ -103,7 +120,7 @@ Page {
         onTriggered: {
             if (page.suggestBlocked) return
             var q = page.queryText
-            if (q.length === 0) { page.suggestions = []; return }
+            if (q.length === 0 || Logic.looksLikeYoutubeLink(q)) { page.suggestions = []; return }
             app.backend.suggest(q, function(list) {
                 if (page && page.queryText === q && !page.suggestBlocked) page.suggestions = list
             })
@@ -128,9 +145,9 @@ Page {
                 // magnifying glass's gap on the left (the cog is the Row's last item → the freed
                 // width becomes a right-edge gap).
                 width: parent.width - (filterCog.visible ? filterCog.width + Theme.horizontalPageMargin : 0)
-                placeholderText: page.searchKind === "channel" ? qsTr("Search channels") : qsTr("Search YouTube")
+                placeholderText: page.searchKind === "channel" ? qsTr("Search channels") : qsTr("Search or paste a link")
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
-                EnterKey.onClicked: page.runSearch(text)
+                EnterKey.onClicked: page.submit(text)
                 onTextChanged: {
                     page.queryText = text
                     page.suggestBlocked = false   // user is typing again → allow suggestions

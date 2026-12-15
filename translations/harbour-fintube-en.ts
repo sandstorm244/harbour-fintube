@@ -1182,187 +1182,192 @@ Cookies stay on this device (owner-only) and are never uploaded. The session eve
 <context>
     <name>SearchPage</name>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="73"/>
+        <location filename="../qml/pages/SearchPage.qml" line="90"/>
         <source>search failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="121"/>
+        <location filename="../qml/pages/SearchPage.qml" line="138"/>
         <source>Search</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="131"/>
+        <location filename="../qml/pages/SearchPage.qml" line="148"/>
         <source>Search channels</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="131"/>
-        <source>Search YouTube</source>
+        <location filename="../qml/pages/SearchPage.qml" line="50"/>
+        <source>That link doesn&apos;t point to a video, channel or playlist.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="159"/>
+        <location filename="../qml/pages/SearchPage.qml" line="148"/>
+        <source>Search or paste a link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SearchPage.qml" line="176"/>
         <source>Search for</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="162"/>
+        <location filename="../qml/pages/SearchPage.qml" line="179"/>
         <source>Videos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="163"/>
+        <location filename="../qml/pages/SearchPage.qml" line="180"/>
         <source>Channels</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="184"/>
+        <location filename="../qml/pages/SearchPage.qml" line="201"/>
         <source>Sort by</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="187"/>
+        <location filename="../qml/pages/SearchPage.qml" line="204"/>
         <source>Relevance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="188"/>
+        <location filename="../qml/pages/SearchPage.qml" line="205"/>
         <source>Upload date</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="189"/>
+        <location filename="../qml/pages/SearchPage.qml" line="206"/>
         <source>View count</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="190"/>
+        <location filename="../qml/pages/SearchPage.qml" line="207"/>
         <source>Rating</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="196"/>
+        <location filename="../qml/pages/SearchPage.qml" line="213"/>
         <source>Uploaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="199"/>
+        <location filename="../qml/pages/SearchPage.qml" line="216"/>
         <source>Any time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="200"/>
+        <location filename="../qml/pages/SearchPage.qml" line="217"/>
         <source>Today</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="201"/>
+        <location filename="../qml/pages/SearchPage.qml" line="218"/>
         <source>This week</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="202"/>
+        <location filename="../qml/pages/SearchPage.qml" line="219"/>
         <source>This month</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="203"/>
+        <location filename="../qml/pages/SearchPage.qml" line="220"/>
         <source>This year</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="209"/>
+        <location filename="../qml/pages/SearchPage.qml" line="226"/>
         <source>Length</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="212"/>
+        <location filename="../qml/pages/SearchPage.qml" line="229"/>
         <source>Any</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="213"/>
+        <location filename="../qml/pages/SearchPage.qml" line="230"/>
         <source>Under 4 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="214"/>
+        <location filename="../qml/pages/SearchPage.qml" line="231"/>
         <source>4 – 20 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="215"/>
+        <location filename="../qml/pages/SearchPage.qml" line="232"/>
         <source>Over 20 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="331"/>
+        <location filename="../qml/pages/SearchPage.qml" line="348"/>
         <source>Mark as unwatched</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="331"/>
+        <location filename="../qml/pages/SearchPage.qml" line="348"/>
         <source>Mark as watched</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="338"/>
+        <location filename="../qml/pages/SearchPage.qml" line="355"/>
         <source>Video details</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="344"/>
+        <location filename="../qml/pages/SearchPage.qml" line="361"/>
         <source>Add to playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="350"/>
+        <location filename="../qml/pages/SearchPage.qml" line="367"/>
         <source>Download audio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="351"/>
+        <location filename="../qml/pages/SearchPage.qml" line="368"/>
         <source>Downloading audio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="355"/>
+        <location filename="../qml/pages/SearchPage.qml" line="372"/>
         <source>Download video</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="356"/>
+        <location filename="../qml/pages/SearchPage.qml" line="373"/>
         <source>Downloading video</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="438"/>
+        <location filename="../qml/pages/SearchPage.qml" line="455"/>
         <source>%1 views</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="482"/>
+        <location filename="../qml/pages/SearchPage.qml" line="499"/>
         <source>%1 subscribers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="504"/>
+        <location filename="../qml/pages/SearchPage.qml" line="521"/>
         <source>yt-dlp not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="505"/>
+        <location filename="../qml/pages/SearchPage.qml" line="522"/>
         <source>Search for a channel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="505"/>
+        <location filename="../qml/pages/SearchPage.qml" line="522"/>
         <source>Search for a video</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="507"/>
+        <location filename="../qml/pages/SearchPage.qml" line="524"/>
         <source>Install yt-dlp on the device, then pull down to recheck</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2113,12 +2118,12 @@ Cookies stay on this device (owner-only) and are never uploaded. The session eve
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-fintube.qml" line="311"/>
+        <location filename="../qml/harbour-fintube.qml" line="314"/>
         <source>Couldn&apos;t save playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-fintube.qml" line="400"/>
+        <location filename="../qml/harbour-fintube.qml" line="403"/>
         <source>Continue watching</source>
         <translation type="unfinished"></translation>
     </message>
