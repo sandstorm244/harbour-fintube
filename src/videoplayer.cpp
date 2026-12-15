@@ -8,6 +8,7 @@
 #include <QHash>
 #include <gst/app/gstappsink.h>
 #include <gst/video/video.h>
+#include <gst/audio/audio.h>
 
 // Verbose pipeline tracing is gated behind YOUFISH_DEBUG=1 so a normal run stays quiet.
 // Warnings and errors (qWarning) always print. Enable with: YOUFISH_DEBUG=1 harbour-youfish
@@ -230,6 +231,43 @@ void VideoPlayer::setBoost(double gain)
         g_object_set(m_boost, "volume", (gdouble)m_boostGain, nullptr);
 }
 
+void VideoPlayer::setChannelMode(int mode)
+{
+    if (mode < 0 || mode > 2)
+        mode = 0;
+    m_channelMode.store(mode);
+}
+
+// Runs on the audio streaming thread for every buffer leaving the channel capsfilter, which
+// pins the format to interleaved native-endian F32 stereo, so the samples are plain L,R pairs.
+GstPadProbeReturn VideoPlayer::onChannelProbe(GstPad *, GstPadProbeInfo *info, gpointer self)
+{
+    const int mode = static_cast<VideoPlayer *>(self)->m_channelMode.load(std::memory_order_relaxed);
+    if (mode == 0)
+        return GST_PAD_PROBE_OK;
+    GstBuffer *buf = GST_PAD_PROBE_INFO_BUFFER(info);
+    if (!buf)
+        return GST_PAD_PROBE_OK;
+    buf = gst_buffer_make_writable(buf);
+    GST_PAD_PROBE_INFO_DATA(info) = buf;
+    GstMapInfo map;
+    if (!gst_buffer_map(buf, &map, GST_MAP_READWRITE))
+        return GST_PAD_PROBE_OK;
+    float *s = reinterpret_cast<float *>(map.data);
+    const gsize frames = map.size / (2 * sizeof(float));
+    for (gsize i = 0; i < frames; ++i, s += 2) {
+        const float l = s[0], r = s[1];
+        if (mode == 1) {
+            s[0] = r;
+            s[1] = l;
+        } else {
+            s[0] = s[1] = 0.5f * (l + r);
+        }
+    }
+    gst_buffer_unmap(buf, &map);
+    return GST_PAD_PROBE_OK;
+}
+
 void VideoPlayer::stop()
 {
     teardown();
@@ -422,6 +460,21 @@ void VideoPlayer::updatePosition()
     if (gst_element_query_duration(m_pipeline, GST_FORMAT_TIME, &dur) && dur > 0) {
         qint64 ms = dur / GST_MSECOND;
         if (ms != m_duration) { m_duration = ms; emit durationChanged(); }
+    }
+    // Which sink the stream is on: PulseAudio moves it when Bluetooth connects or drops, and
+    // pulsesink answers from the live stream (NULL while it has none; keep the last one then).
+    if (m_pulsesink) {
+        gchar *dev = nullptr;
+        g_object_get(m_pulsesink, "current-device", &dev, nullptr);
+        if (dev) {
+            const QString d = QString::fromUtf8(dev);
+            g_free(dev);
+            if (d != m_audioDevice) {
+                m_audioDevice = d;
+                qDebug() << "FinTube: audio device" << d;
+                emit audioDeviceChanged();
+            }
+        }
     }
 }
 
@@ -621,7 +674,8 @@ void VideoPlayer::buildPipeline()
     }
 
     // Audio effects chain, spliced between scaletempo and the sink:
-    //   scaletempo -> [eqin -> equalizer -> eqout] -> [dynConv -> boost -> limiter] -> pulsesink
+    //   scaletempo -> [chanConv -> chanCaps] -> [eqin -> equalizer -> eqout]
+    //     -> [dynConv -> boost -> limiter] -> pulsesink
     // Every stage is optional (graceful fallback when a plugin is missing); at worst audio flows
     // scaletempo -> pulsesink so playback always works. Effects stay inserted even when neutral
     // (flat EQ / 1.0 boost are transparent) so they can be toggled and adjusted live.
@@ -636,6 +690,30 @@ void VideoPlayer::buildPipeline()
         }
         prev = e;
     };
+
+    // Channel stage: audioconvert down/upmixes anything to F32 stereo (mono and 5.1 sources
+    // too), so the probe only ever sees L,R pairs. setChannelMode swaps or mixes them live.
+    m_chanConv = gst_element_factory_make("audioconvert", "chanconv");
+    m_chanCaps = gst_element_factory_make("capsfilter", "chancaps");
+    if (m_chanConv && m_chanCaps) {
+        GstCaps *caps = gst_caps_new_simple("audio/x-raw",
+            "format", G_TYPE_STRING, GST_AUDIO_NE(F32),
+            "channels", G_TYPE_INT, 2,
+            "layout", G_TYPE_STRING, "interleaved", nullptr);
+        g_object_set(m_chanCaps, "caps", caps, nullptr);
+        gst_caps_unref(caps);
+        chainAdd(m_chanConv);
+        chainAdd(m_chanCaps);
+        GstPad *src = gst_element_get_static_pad(m_chanCaps, "src");
+        gst_pad_add_probe(src, GST_PAD_PROBE_TYPE_BUFFER, onChannelProbe, this, nullptr);
+        gst_object_unref(src);
+    } else {
+        for (GstElement **e : { &m_chanConv, &m_chanCaps }) {
+            if (*e && !GST_OBJECT_PARENT(*e))
+                gst_object_unref(*e);
+            *e = nullptr;
+        }
+    }
 
     // 10-band equalizer.
     m_equalizer = gst_element_factory_make("equalizer-10bands", "eq");
@@ -681,7 +759,7 @@ void VideoPlayer::buildPipeline()
         qWarning() << "[youfish] link audio chain -> pulsesink FAILED";
         setError("link to pulsesink failed");
     }
-    YLOG << "[youfish] audio chain: eq=" << (bool)m_equalizer
+    YLOG << "[youfish] audio chain: channels=" << (bool)m_chanCaps << " eq=" << (bool)m_equalizer
          << " boost=" << (bool)m_boost << " limiter=" << (bool)m_limiter;
 
     g_signal_connect(m_videoBin, "source-setup", G_CALLBACK(onSourceSetup), this);
@@ -742,6 +820,7 @@ void VideoPlayer::teardown()
     m_videoBin = m_audioBin = m_videoConvert = nullptr;
     m_appsink = m_scaletempo = m_pulsesink = nullptr;
     m_equalizer = m_eqConvIn = m_eqConvOut = nullptr;
+    m_chanConv = m_chanCaps = nullptr;
     m_dynConv = m_boost = m_limiter = nullptr;
     m_videoInput = m_videoSink = m_hwDec = nullptr;
     m_videoActive = true;

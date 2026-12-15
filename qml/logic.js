@@ -559,3 +559,51 @@ function fmtCount(n) {
 function fmtRate(r) {
     return (r === Math.floor(r) ? r.toFixed(0) : ("" + r)) + "×"
 }
+
+// --- speaker stereo that follows rotation -----------------------------------------------------
+// The Jolla Phone (2026) plays the left channel from the ear speaker and the right one from the
+// bottom speaker, whichever way it's held. Held sideways with the ear speaker on the left, that
+// is proper stereo. Turned the other way, left and right come out of the wrong sides, and upright
+// "stereo" is top/bottom. So on that phone, and only on its own speakers (headphones, Bluetooth
+// and USB dongles are left alone), the player swaps the channels in one landscape and plays mono
+// upright. The modes match VideoPlayer::setChannelMode.
+var CHANNELS_NORMAL = 0, CHANNELS_SWAP = 1, CHANNELS_MONO = 2;
+
+// Substrings of /etc/hw-release values (ID, MER_HA_DEVICE) that mean the Jolla Phone (2026).
+// Its file says ID=jp2601, MER_HA_DEVICE=jp2601, NAME="Jolla Jolla Phone" (no year, so not NAME).
+var SPEAKER_SWAP_DEVICES = ["jp2601"];
+// The landscape orientation where the ear speaker sits on the right (phone turned clockwise).
+var SPEAKER_SWAP_ORIENTATION = "landscape-inverted";
+
+function speakerSwapDevice(hw) {
+    if (!hw)
+        return false;
+    var keys = ["MER_HA_DEVICE", "ID"];
+    for (var i = 0; i < keys.length; i++) {
+        var v = String(hw[keys[i]] || "").toLowerCase();
+        if (!v)
+            continue;
+        for (var j = 0; j < SPEAKER_SWAP_DEVICES.length; j++)
+            if (v.indexOf(SPEAKER_SWAP_DEVICES[j]) >= 0)
+                return true;
+    }
+    return false;
+}
+
+// The PulseAudio sink the player's stream is on. The built-in speaker is one of the Android audio
+// HAL's outputs: the Jolla Phone (2026) plays media on "sink.deep_buffer", others on
+// "sink.primary". Bluetooth is a bluez_sink, and anything else is left alone too.
+function onBuiltInSpeaker(sink) {
+    return /^sink\.(primary|deep_buffer)/.test(String(sink || ""));
+}
+
+// orientation: "portrait", "portrait-inverted", "landscape" or "landscape-inverted".
+function speakerChannelMode(isSwapDevice, orientation, sink) {
+    if (!isSwapDevice || !onBuiltInSpeaker(sink))
+        return CHANNELS_NORMAL;
+    if (orientation === "portrait" || orientation === "portrait-inverted")
+        return CHANNELS_MONO;
+    if (orientation === SPEAKER_SWAP_ORIENTATION)
+        return CHANNELS_SWAP;
+    return CHANNELS_NORMAL;
+}

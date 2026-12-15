@@ -14,6 +14,8 @@ Item {
     property bool fastLaneReady: false   // pyFast (the playback lane) imported and callable
     property bool bgLaneReady: false     // pyBg (the background-chores lane) imported and callable
     property string ytdlpVersion: ""
+    // The device's /etc/hw-release (NAME, ID, MER_HA_DEVICE, ...); {} until read.
+    property var hwRelease: ({})
     property bool updating: false
     property bool installing: false      // downloading yt-dlp into the app data dir
     property real installPct: -1
@@ -830,6 +832,7 @@ Item {
                 backend.loadWatchState()
                 backend.loadPotStatus()
                 backend.loadFastResolveStatus()
+                py.call("youfish.hw_release", [], function(r) { backend.hwRelease = r || {} })
             })
         }
         // Background-download progress/completion events from the Python thread.

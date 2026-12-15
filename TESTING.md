@@ -169,6 +169,14 @@ result reaches the screen. Lines without it are only checked here.
 - [ ] Equalizer on with a preset changes the sound; picking a preset turns it on; off restores it.
       (Auto: `eqPreset`.)
 - [ ] Volume boost is louder without harsh clipping.
+- [ ] Jolla Phone (2026), on its own speakers: held sideways either way, left is left (log:
+      `FinTube: speaker channels swapped` in one landscape, `normal` in the other); upright it
+      plays mono. Turning the phone mid-video switches without a restart. The speaker logs
+      `FinTube: audio device "sink.deep_buffer"`; Bluetooth logs a `bluez_sink…` and stays
+      `normal` in every orientation. Unverified: a USB-C headset or dongle — if it also shows up as
+      `sink.deep_buffer` it gets swapped/mono'd like the speaker. Other phones never log anything
+      but `normal`. (Auto: `speakerSwapDevice`, `speakerChannelMode`,
+      `HwRelease`.)
 
 ### Home and feed
 

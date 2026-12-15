@@ -225,6 +225,20 @@ ApplicationWindow {
         hwDecode: backend.hwDecode
     }
 
+    // Stereo speakers that follow rotation (Jolla Phone 2026 only, its own speakers only):
+    // swap left/right in one landscape, mono upright. logic.js speakerChannelMode decides.
+    readonly property string orientationName: orientation === Orientation.LandscapeInverted ? "landscape-inverted"
+                                             : orientation === Orientation.Landscape ? "landscape"
+                                             : orientation === Orientation.PortraitInverted ? "portrait-inverted"
+                                             : "portrait"
+    readonly property int speakerChannels: Logic.speakerChannelMode(
+        Logic.speakerSwapDevice(backend.hwRelease), orientationName, gplayer.audioDevice)
+    onSpeakerChannelsChanged: {
+        console.log("FinTube: speaker channels " + ["normal", "swapped", "mono"][speakerChannels]
+                    + " (" + orientationName + ", " + gplayer.audioDevice + ")")
+        gplayer.setChannelMode(speakerChannels)
+    }
+
     // Background controller: while gplayer plays with no VideoPage attached (bgAudioActive), the
     // page's own nowPlaying handler is gone, so the app drives cover / lockscreen toggle + stop.
     Connections {

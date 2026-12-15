@@ -3538,6 +3538,31 @@ def stop_pot_server():
         pass
 
 
+_HW_RELEASE = "/etc/hw-release"
+
+
+def hw_release(path=None):
+    """The device's /etc/hw-release as a dict (NAME, ID, MER_HA_DEVICE, ...), {} when it's
+    missing or unreadable. The pages decide what a model means (logic.js speakerSwapDevice):
+    the Jolla Phone (2026) plays left from the ear speaker and right from the bottom one
+    whatever way it's held, so the player swaps or mixes the channels by orientation there."""
+    out = {}
+    try:
+        with open(path or _HW_RELEASE, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                v = v.strip()
+                if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+                    v = v[1:-1]
+                out[k.strip()] = v
+    except OSError:
+        pass
+    return out
+
+
 def pot_status():
     """Provider state for the Providers UI. `running` = the port is open; `responding` = the
     server actually answers HTTP (the real 'it's working' signal — a wedged process can hold the

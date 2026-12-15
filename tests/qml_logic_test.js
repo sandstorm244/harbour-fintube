@@ -453,6 +453,31 @@ test("fmtRate", function () {
     eq(L.fmtRate(1), "1×"); eq(L.fmtRate(1.25), "1.25×"); eq(L.fmtRate(0.5), "0.5×"); eq(L.fmtRate(2), "2×");
 });
 
+// --- speaker stereo that follows rotation ----------------------------------------------------
+test("speakerSwapDevice matches the Jolla Phone (2026) only", function () {
+    // the phone's real /etc/hw-release
+    eq(L.speakerSwapDevice({NAME: "Jolla Jolla Phone", ID: "jp2601", MER_HA_DEVICE: "jp2601",
+                            PRETTY_NAME: "Jolla Phone 1.0.0.26"}), true);
+    eq(L.speakerSwapDevice({MER_HA_DEVICE: "jp2601"}), true);
+    eq(L.speakerSwapDevice({NAME: "Jolla Jolla Phone"}), false);
+    eq(L.speakerSwapDevice({NAME: "Xperia 10 III", MER_HA_DEVICE: "pdx213"}), false);
+    eq(L.speakerSwapDevice({}), false);
+    eq(L.speakerSwapDevice(null), false);
+});
+test("speakerChannelMode: swap one landscape, mono upright, only on the speaker", function () {
+    var spk = "sink.deep_buffer";   // what the Jolla Phone (2026) speaker reports
+    eq(L.speakerChannelMode(true, "landscape-inverted", spk), L.CHANNELS_SWAP);
+    eq(L.speakerChannelMode(true, "landscape", spk), L.CHANNELS_NORMAL);
+    eq(L.speakerChannelMode(true, "portrait", spk), L.CHANNELS_MONO);
+    eq(L.speakerChannelMode(true, "portrait-inverted", "sink.primary"), L.CHANNELS_MONO);
+    eq(L.speakerChannelMode(true, "landscape-inverted", "sink.primary_output"), L.CHANNELS_SWAP);
+    // headphones/Bluetooth/USB, an unknown sink, or another phone: untouched
+    eq(L.speakerChannelMode(true, "landscape-inverted", "bluez_sink.00_11_22_33_44_55.a2dp_sink"), L.CHANNELS_NORMAL);
+    eq(L.speakerChannelMode(true, "portrait", "alsa_output.usb-dongle.analog-stereo"), L.CHANNELS_NORMAL);
+    eq(L.speakerChannelMode(true, "portrait", ""), L.CHANNELS_NORMAL);
+    eq(L.speakerChannelMode(false, "landscape-inverted", spk), L.CHANNELS_NORMAL);
+});
+
 // --- the ES5 guard itself ---------------------------------------------------------------------
 test("es5 guard catches ES6 and ignores comments and strings", function () {
     eq(es5Problems("var f = (a) => a"), ["arrow function"]);

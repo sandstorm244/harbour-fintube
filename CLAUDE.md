@@ -63,7 +63,7 @@ node tests/qml_logic_test.js     # qml/logic.js — the pages' pure decisions
   setting), error recovery, reattach/reclaim of the shared player, link routing,
   feed change detection and Shorts removal, search dedup and paging, the channel→playlists
   redirect (engine `reason: "no_videos_tab"`), the quality/SponsorBlock/equalizer settings maps,
-  the PO-token status line, and every number/time formatter (`fmtDur`, `fmtClock`, `fmtCount`,
+  the PO-token status line, the Jolla Phone (2026) speaker channel mode (`speakerChannelMode`), and every number/time formatter (`fmtDur`, `fmtClock`, `fmtCount`,
   `fmtRate`; pages keep one-line wrappers). Pages apply the result and keep the qsTr text. Anything
   *stored* is decided in the engine instead (`set_audio_track`).
   The node harness rejects ES6 syntax Qt 5.6 can't parse. Put new page logic there, with a test.

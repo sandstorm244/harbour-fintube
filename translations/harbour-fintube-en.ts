@@ -42,27 +42,27 @@
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../qml/Backend.qml" line="142"/>
+        <location filename="../qml/Backend.qml" line="144"/>
         <source>resolve failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="704"/>
+        <location filename="../qml/Backend.qml" line="706"/>
         <source>update failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="749"/>
+        <location filename="../qml/Backend.qml" line="751"/>
         <source>Downloading the importable yt-dlp…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="787"/>
+        <location filename="../qml/Backend.qml" line="789"/>
         <source>Starting…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Backend.qml" line="795"/>
+        <location filename="../qml/Backend.qml" line="797"/>
         <source>Checking for the latest provider…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2113,12 +2113,12 @@ Cookies stay on this device (owner-only) and are never uploaded. The session eve
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-fintube.qml" line="297"/>
+        <location filename="../qml/harbour-fintube.qml" line="311"/>
         <source>Couldn&apos;t save playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-fintube.qml" line="386"/>
+        <location filename="../qml/harbour-fintube.qml" line="400"/>
         <source>Continue watching</source>
         <translation type="unfinished"></translation>
     </message>
