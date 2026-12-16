@@ -76,7 +76,7 @@ DISTFILES += \
 # translations. Unfinished strings are left out, so they fall back to English.
 # The -en file is not a translation: it only holds English plural forms (see main()).
 # To add a language: copy the template to translations/harbour-fintube-<lang>.ts, add it here.
-TRANSLATIONS += translations/harbour-fintube-en.ts
+TRANSLATIONS += translations/harbour-fintube-en.ts \
                 translations/harbour-fintube-it.ts
 
 # Ship the Python backend alongside the QML. sailfishapp.prf already installs the
